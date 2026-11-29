@@ -53,6 +53,20 @@ La modalità predefinita riempie il display con ritaglio centrato. Puoi includer
 
 In **Aspetto → Modalità notte** puoi programmare una fascia in cui attenuare le foto o mostrare uno schermo nero. Un tocco sullo schermo nero ripristina la cornice e il termine della fascia conclude la modalità notte. Lo schermo nero mantiene Windows e Home Assistant in esecuzione.
 
+## Orario e meteo sulla cornice
+
+L’orologio usa l’ora locale di Windows. In **Impostazioni → Aspetto** puoi togliere la spunta a **Mostra orario e meteo sulle foto**.
+
+Per aggiungere il meteo, trova la tua entità `weather.*` in **Strumenti per sviluppatori → Stati** in Home Assistant. Dal profilo di Home Assistant, in **Sicurezza**, crea un **token di accesso a lunga durata**. In **Surface Frame → Impostazioni → Home Assistant** compila l’entità e il token, mantieni l’URL della dashboard e salva. Il token viene protetto per il tuo utente Windows ed è associato all’indirizzo di Home Assistant. Usa HTTPS se disponibile o una rete locale fidata. Il campo lasciato vuoto mantiene il token salvato per lo stesso indirizzo.
+
+Il widget mostra temperatura e condizioni e aggiorna i dati ogni cinque minuti. Se Home Assistant non risponde, i dati vengono nascosti dopo 15 minuti senza aggiornamenti. L’orologio rimane visibile.
+
+## Spegnimento programmato del display
+
+In **Impostazioni → Sistema → Spegnimento del display** lo spegnimento è attivo alle **23:30**, ora locale. Puoi cambiare l’orario o disattivarlo. A quell’ora Surface Frame chiede a Windows di spegnere il pannello una volta al giorno, anche con la cornice minimizzata. Per riaccenderlo usa il tocco, il mouse o la tastiera.
+
+Con l’opzione attiva, Surface Frame impedisce la sospensione per inattività quando è aperto e il Surface è collegato alla corrente. Home Assistant nella VM e Plex possono continuare a funzionare con il pannello spento. Per mantenere attivi i servizi anche ad app chiusa, imposta la sospensione in alimentazione da rete su **Mai** nelle impostazioni di Windows. La sospensione manuale e le azioni del coperchio o del pulsante di alimentazione seguono le impostazioni di Windows.
+
 ## Manutenzione
 
 - **Configurazione** — %LOCALAPPDATA%\SurfaceFrame\settings.json. Il file settings.example.json contiene valori iniziali e può essere usato come esempio. Tratta i link di condivisione come dati riservati quando copi quella configurazione.

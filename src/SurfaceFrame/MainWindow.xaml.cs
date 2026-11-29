@@ -1,6 +1,8 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -17,6 +19,14 @@ public partial class MainWindow : Window
     private enum Mode { Frame, Home, Desktop }
 
     private readonly LocalStorage storage;
+    private readonly DisplaySchedule displaySchedule;
+    private readonly FrameWeather weatherClient = new();
+    private WeatherSource? weatherSource;
+    private WeatherReading? weatherReading;
+    private bool readingWeather;
+    private DateTime weatherDue;
+    private DateTime weatherExpires;
+    internal string WeatherStatus { get; private set; } = "";
     internal UpdateService Updates { get; }
     private readonly MicrosoftSignIn signIn;
     private readonly RcloneOneDrive rclone;
@@ -66,8 +76,10 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         this.storage = storage;
+        displaySchedule = new DisplaySchedule(storage);
         Updates = new UpdateService(storage);
         settings = storage.Load();
+        ConfigureWeather();
         signIn = new MicrosoftSignIn(storage.Root);
         rclone = new RcloneOneDrive(storage.Root, graphClient);
         photoCache = new PhotoCache(storage);
@@ -294,9 +306,13 @@ public partial class MainWindow : Window
 
     private void TimerTick(object? sender, EventArgs args)
     {
-        if (closed || mode == Mode.Desktop && settingsWindow is null)
+        if (closed)
+            return;
+        displaySchedule.Tick(settings, new WindowInteropHelper(this).Handle);
+        if (mode == Mode.Desktop && settingsWindow is null)
             return;
         DateTime now = DateTime.UtcNow;
+        UpdateClockWeather(now);
         if (mode != Mode.Desktop && IsVisible && !adjustingBrightness && now >= nextBrightnessReading &&
             (brightnessRequested || settings.BrightnessMode == DisplayBrightnessMode.Adaptive))
             _ = UpdateBrightnessAsync();
@@ -324,6 +340,71 @@ public partial class MainWindow : Window
         if (!fading && next is null && !preparing && preloadDue <= now &&
             (useCachedPhotos || playback.HasCandidates(settings.PhotoRatioFilter)))
             _ = PreloadAsync();
+    }
+
+    private void ConfigureWeather()
+    {
+        var configured = WeatherSource.From(settings);
+        if (configured is null)
+        {
+            WeatherStatus = settings.ShowClockWeather
+                ? "Per aggiungere il meteo, salva l’entità e il token di Home Assistant."
+                : "Widget orario e meteo disattivato.";
+        }
+        if (weatherSource == configured)
+            return;
+
+        weatherSource = configured;
+        weatherReading = null;
+        weatherDue = DateTime.MinValue;
+        if (configured is not null)
+            WeatherStatus = "Lettura del meteo in corso…";
+    }
+
+    private void UpdateClockWeather(DateTime now)
+    {
+        if (weatherSource is { } source && !readingWeather && now >= weatherDue &&
+            (mode == Mode.Frame || settingsWindow is not null))
+            _ = ReadWeatherAsync(source);
+
+        bool visible = mode == Mode.Frame && current is not null && settings.ShowClockWeather;
+        PhotoClockWeather.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        if (!visible)
+            return;
+
+        PhotoClockText.Text = DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture);
+        var reading = now < weatherExpires ? weatherReading : null;
+        PhotoWeatherText.Visibility = reading is not null ? Visibility.Visible : Visibility.Collapsed;
+        if (reading is not null)
+        {
+            var (icon, description) = reading.Appearance;
+            PhotoWeatherText.Text = (icon + " " + reading.Label).TrimStart();
+            AutomationProperties.SetName(PhotoWeatherText, description + ", " + reading.Label);
+        }
+    }
+
+    private async Task ReadWeatherAsync(WeatherSource source)
+    {
+        readingWeather = true;
+        try
+        {
+            var (reading, status) = await weatherClient.ReadAsync(source);
+            if (closed || source != weatherSource)
+                return;
+
+            DateTime now = DateTime.UtcNow;
+            WeatherStatus = status;
+            weatherDue = now.AddMinutes(reading is null ? 1 : 5);
+            if (reading is not null)
+            {
+                weatherReading = reading;
+                weatherExpires = now.AddMinutes(15);
+            }
+        }
+        finally
+        {
+            readingWeather = false;
+        }
     }
 
     private async Task UpdateBrightnessAsync()
@@ -571,6 +652,7 @@ public partial class MainWindow : Window
 
         CancelWork();
         settings = updated;
+        ConfigureWeather();
         if (previous.BrightnessMode != updated.BrightnessMode || previous.ManualBrightness != updated.ManualBrightness)
         {
             brightnessRequested = true;
@@ -855,6 +937,8 @@ public partial class MainWindow : Window
         tray.Visible = false;
         tray.ContextMenuStrip?.Dispose();
         tray.Dispose();
+        displaySchedule.Dispose();
+        weatherClient.Dispose();
         graphClient.Dispose();
         mediaClient.Dispose();
         base.OnClosed(e);

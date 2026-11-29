@@ -19,6 +19,8 @@ public partial class SettingsWindow : Window
     private AvailableUpdate? availableUpdate;
     private string browsePath = "/";
     private bool browsing;
+    private string savedWeatherToken;
+    private string? savedWeatherOrigin;
 
     internal SettingsWindow(MainWindow frame, FrameSettings settings)
     {
@@ -43,6 +45,12 @@ public partial class SettingsWindow : Window
         IncludeVerticalPhotos.IsChecked = settings.IncludeVerticalPhotos;
         ShowPhotoName.IsChecked = settings.ShowPhotoName;
         ShowPhotoDate.IsChecked = settings.ShowPhotoDate;
+        ShowClockWeather.IsChecked = settings.ShowClockWeather;
+        WeatherEntity.Text = settings.WeatherEntity;
+        savedWeatherToken = settings.WeatherTokenProtected;
+        savedWeatherOrigin = settings.DashboardUri?.GetLeftPart(UriPartial.Authority);
+        DisplayOffEnabled.IsChecked = settings.DisplayOffEnabled;
+        DisplayOffTime.Text = settings.DisplayOffTime.ToString("HH:mm", CultureInfo.InvariantCulture);
         CachePhotos.IsChecked = settings.CachePhotos;
         ManualBrightness.Value = settings.ManualBrightness;
         BrightnessModeSelect.SelectedIndex = (int)settings.BrightnessMode;
@@ -69,6 +77,8 @@ public partial class SettingsWindow : Window
         OneDriveStatusText.Text = frame.OneDriveStatus;
         BrightnessStatusText.Text = frame.BrightnessStatus;
         DashboardStatusText.Text = frame.DashboardStatus;
+        WeatherStatusText.Text = frame.WeatherStatus;
+        RemoveWeatherToken.IsEnabled = savedWeatherToken.Length > 0;
         DiagnosticText.Text = string.Join(Environment.NewLine,
             new[] { frame.StartupError, frame.OneDriveStatus, frame.DashboardStatus, frame.PhotoError }
                 .Where(message => !string.IsNullOrWhiteSpace(message)));
@@ -188,6 +198,10 @@ public partial class SettingsWindow : Window
                 IncludeVerticalPhotos = IncludeVerticalPhotos.IsChecked == true,
                 ShowPhotoName = ShowPhotoName.IsChecked == true,
                 ShowPhotoDate = ShowPhotoDate.IsChecked == true,
+                ShowClockWeather = ShowClockWeather.IsChecked == true,
+                WeatherEntity = WeatherEntity.Text.Trim(),
+                DisplayOffEnabled = DisplayOffEnabled.IsChecked == true,
+                DisplayOffTime = ReadTime(DisplayOffTime.Text),
                 CachePhotos = CachePhotos.IsChecked == true,
                 BrightnessMode = (DisplayBrightnessMode)BrightnessModeSelect.SelectedIndex,
                 ManualBrightness = (int)ManualBrightness.Value,
@@ -200,7 +214,22 @@ public partial class SettingsWindow : Window
                 AutoStart = AutoStart.IsChecked == true,
                 StartInFrame = StartInFrame.IsChecked == true
             };
+            var weatherOrigin = settings.DashboardUri?.GetLeftPart(UriPartial.Authority);
+            if (RemoveWeatherToken.IsChecked != true && WeatherToken.Password.Trim() is { Length: > 0 } token)
+            {
+                var uri = settings.DashboardUri ?? throw new ArgumentException("Inserisci l’indirizzo di Home Assistant per il meteo.");
+                if (!WeatherSource.IsWeatherEntity(settings.WeatherEntity))
+                    throw new ArgumentException("Inserisci l’entità meteo di Home Assistant, ad esempio weather.casa.");
+                settings.WeatherTokenProtected = WeatherSource.ProtectToken(uri, token);
+            }
+            else if (RemoveWeatherToken.IsChecked != true && savedWeatherOrigin == weatherOrigin)
+                settings.WeatherTokenProtected = savedWeatherToken;
+
             frame.SaveSettings(settings);
+            savedWeatherToken = settings.WeatherTokenProtected;
+            savedWeatherOrigin = weatherOrigin;
+            WeatherToken.Clear();
+            RemoveWeatherToken.IsChecked = false;
             useRclone = settings.UseRclone;
             frame.SetPaused(Pause.IsChecked == true);
             ResultText.Text = "Impostazioni salvate.";

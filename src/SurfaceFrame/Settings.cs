@@ -25,6 +25,9 @@ public sealed class FrameSettings
     public bool IncludeVerticalPhotos { get; set; }
     public bool ShowPhotoName { get; set; }
     public bool ShowPhotoDate { get; set; }
+    public bool ShowClockWeather { get; set; } = true;
+    public string WeatherEntity { get; set; } = "";
+    public string WeatherTokenProtected { get; set; } = "";
     public bool CachePhotos { get; set; } = true;
     public DisplayBrightnessMode BrightnessMode { get; set; }
     public int ManualBrightness { get; set; } = 50;
@@ -32,6 +35,8 @@ public sealed class FrameSettings
     public bool NightBlackScreen { get; set; }
     public TimeOnly NightStart { get; set; } = new(23, 0);
     public TimeOnly NightEnd { get; set; } = new(7, 0);
+    public bool DisplayOffEnabled { get; set; } = true;
+    public TimeOnly DisplayOffTime { get; set; } = new(23, 30);
 
     internal double PhotoRatioFilter => IncludeVerticalPhotos ? 0 : MinimumAspectRatio;
 
@@ -55,6 +60,8 @@ public sealed class FrameSettings
             throw new ArgumentException("Inserisci l’ID applicazione Microsoft (un GUID).");
         if (DashboardUrl.Length > 0 && DashboardUri is null)
             throw new ArgumentException("L’indirizzo Home Assistant deve iniziare con http:// o https://.");
+        if (WeatherEntity.Length > 0 && !WeatherSource.IsWeatherEntity(WeatherEntity))
+            throw new ArgumentException("Inserisci un’entità meteo valida, ad esempio weather.casa.");
         if (SlideSeconds is < 3 or > 3600 || InactivitySeconds is < 5 or > 3600 ||
             CatalogMinutes is < 1 or > 1440 || FadeMilliseconds is < 0 or > 2000 ||
             !double.IsFinite(MinimumAspectRatio) || MinimumAspectRatio is < 1 or > 10)

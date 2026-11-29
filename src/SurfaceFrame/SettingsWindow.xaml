@@ -180,8 +180,14 @@
                         <TextBox x:Name="IdleSeconds" Width="125" HorizontalAlignment="Left"
                                  AutomationProperties.Name="Secondi di inattività" />
                         <TextBlock x:Name="DashboardStatusText" Style="{StaticResource Help}" Margin="0,17,0,0" />
-                        <TextBlock Style="{StaticResource Help}" Margin="0,15,0,0"
-                                   Text="Apri Comandi in basso a destra per tornare alla cornice." />
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Meteo sulla cornice" />
+                        <TextBlock Style="{StaticResource Help}" Text="Usa un’entità meteo di Home Assistant e un token di accesso a lunga durata dal tuo profilo." Margin="0,0,0,8" />
+                        <TextBox x:Name="WeatherEntity" AutomationProperties.Name="Entità meteo, ad esempio weather.casa" />
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Token meteo di Home Assistant" />
+                        <PasswordBox x:Name="WeatherToken" AutomationProperties.Name="Token meteo di Home Assistant"
+                                     Padding="8" MinHeight="38" Background="{StaticResource Canvas}" Foreground="{StaticResource Text}" />
+                        <CheckBox x:Name="RemoveWeatherToken" Content="Rimuovi il token salvato" />
+                        <TextBlock x:Name="WeatherStatusText" Style="{StaticResource Help}" Margin="0,6,0,0" />
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
@@ -193,6 +199,7 @@
                         <TextBlock Style="{StaticResource Help}" Text="Togli la spunta per visualizzare tutta la foto." />
                         <CheckBox x:Name="ShowPhotoName" Content="Mostra il nome del file" />
                         <CheckBox x:Name="ShowPhotoDate" Content="Mostra la data della foto, quando disponibile" />
+                        <CheckBox x:Name="ShowClockWeather" Content="Mostra orario e meteo sulle foto" />
                         <TextBlock Style="{StaticResource FieldLabel}" Text="Luminosità del display" />
                         <ComboBox x:Name="BrightnessModeSelect" Width="240" MinHeight="38" HorizontalAlignment="Left"
                                   SelectionChanged="BrightnessMode_Changed" AutomationProperties.Name="Modalità luminosità">
@@ -229,6 +236,13 @@
                     <StackPanel Margin="16,10,16,16">
                         <CheckBox x:Name="AutoStart" Content="Avvia Surface Frame all’accesso a Windows" />
                         <CheckBox x:Name="StartInFrame" Content="Mostra la cornice all’avvio automatico" />
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Spegnimento del display" />
+                        <CheckBox x:Name="DisplayOffEnabled" Content="Spegni il display ogni giorno" />
+                        <WrapPanel Margin="0,5,0,4">
+                            <TextBlock Text="Alle" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBox x:Name="DisplayOffTime" Width="66" AutomationProperties.Name="Orario di spegnimento del display" />
+                        </WrapPanel>
+                        <TextBlock Style="{StaticResource Help}" Text="A Surface Frame aperto, anche se minimizzato. Collegato alla corrente, Windows resta attivo durante l’inattività. Tocca lo schermo o usa la tastiera per riaccenderlo." />
                         <TextBlock Style="{StaticResource FieldLabel}" Text="Aggiornamenti" />
                         <TextBlock x:Name="UpdateStatusText" Style="{StaticResource Help}" />
                         <TextBlock x:Name="ReleaseNotes" Style="{StaticResource Help}" Margin="0,8,0,0" Visibility="Collapsed" />

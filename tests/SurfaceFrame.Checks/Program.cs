@@ -16,6 +16,9 @@ internal static class Program
         CheckOneDriveOptions();
         CheckDashboardInactive();
         CheckNightSchedule();
+        CheckDisplayOffSchedule();
+        CheckWeather();
+        Console.WriteLine("OK: spegnimento display giornaliero e meteo Home Assistant.");
         CheckAdaptiveBrightness();
         CheckOfflinePhoto();
         Console.WriteLine("OK: modalità notte e salvataggio e riproduzione offline.");
@@ -135,6 +138,54 @@ internal static class Program
         settings.NightEnabled = false;
         if (settings.IsNight(new TimeOnly(10, 30)))
             throw new InvalidOperationException("La modalità notte disattivata risulta attiva.");
+    }
+
+    private static void CheckDisplayOffSchedule()
+    {
+        var settings = new FrameSettings();
+        var evening = new DateTime(2026, 11, 29, 23, 30, 0);
+        var today = DateOnly.FromDateTime(evening);
+        if (!settings.DisplayOffEnabled || settings.DisplayOffTime != new TimeOnly(23, 30) ||
+            DisplaySchedule.IsDue(evening.AddSeconds(-1), settings.DisplayOffTime, null) ||
+            !DisplaySchedule.IsDue(evening, settings.DisplayOffTime, null) ||
+            !DisplaySchedule.IsDue(evening.AddMinutes(1), settings.DisplayOffTime, today.AddDays(-1)) ||
+            DisplaySchedule.IsDue(evening.AddSeconds(1), settings.DisplayOffTime, today) ||
+            DisplaySchedule.IsDue(evening.AddMinutes(2), settings.DisplayOffTime, null) ||
+            !DisplaySchedule.IsDue(evening.AddDays(1), settings.DisplayOffTime, today))
+            throw new InvalidOperationException("Orario di spegnimento o limitazione giornaliera errati.");
+    }
+
+    private static void CheckWeather()
+    {
+        var settings = new FrameSettings
+        {
+            DashboardUrl = "http://homeassistant.local:8123/dashboard-cornice/0",
+            WeatherEntity = "weather.casa"
+        };
+        if (WeatherSource.From(settings) is not null || WeatherSource.IsWeatherEntity("weather.casa/../switch.luci"))
+            throw new InvalidOperationException("Configurazione meteo incompleta o entità non valida accettata.");
+
+        const string testToken = "header.payload.signature";
+        settings.WeatherTokenProtected = WeatherSource.ProtectToken(settings.DashboardUri!, testToken);
+        var source = WeatherSource.From(settings) ?? throw new InvalidOperationException("Sorgente meteo mancante.");
+        if (source.Endpoint.AbsoluteUri != "http://homeassistant.local:8123/api/states/weather.casa" ||
+            source.ReadToken() != testToken || settings.WeatherTokenProtected.Contains(testToken))
+            throw new InvalidOperationException("Endpoint meteo o protezione del token errati.");
+        try
+        {
+            _ = (source with { Origin = "http://other.local:8123" }).ReadToken();
+            throw new InvalidOperationException("Token decifrabile per un altro indirizzo.");
+        }
+        catch (System.Security.Cryptography.CryptographicException)
+        {
+        }
+
+        var weather = WeatherReading.Parse("""{"state":"partlycloudy","attributes":{"temperature":14.3,"temperature_unit":"°C"}}""");
+        if (weather is null || weather.Temperature != 14.3 || weather.Unit != "°C" ||
+            weather.Appearance.Description != "Parzialmente nuvoloso" ||
+            WeatherReading.Parse("""{"state":"unavailable","attributes":{"temperature":14.3,"temperature_unit":"°C"}}""") is not null ||
+            WeatherReading.Parse("""{"state":"sunny","attributes":{"temperature":"malformed","temperature_unit":"°C"}}""") is not null)
+            throw new InvalidOperationException("Interpretazione della risposta meteo errata.");
     }
 
     private static void CheckImage(int width, int height, ushort orientation, string extension,
