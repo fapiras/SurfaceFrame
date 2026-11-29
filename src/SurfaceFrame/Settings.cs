@@ -25,7 +25,12 @@ public sealed class FrameSettings
     public bool IncludeVerticalPhotos { get; set; }
     public bool ShowPhotoName { get; set; }
     public bool ShowPhotoDate { get; set; }
+    // Retain the combined preference from 1.4.0 until separate preferences are saved.
     public bool ShowClockWeather { get; set; } = true;
+    public bool? ShowClockOnPhotos { get; set; }
+    public bool? ShowWeatherOnPhotos { get; set; }
+    internal bool ClockVisible => ShowClockOnPhotos ?? ShowClockWeather;
+    internal bool WeatherVisible => ShowWeatherOnPhotos ?? ShowClockWeather;
     public string WeatherEntity { get; set; } = "";
     public string WeatherTokenProtected { get; set; } = "";
     public bool CachePhotos { get; set; } = true;

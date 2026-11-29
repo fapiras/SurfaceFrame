@@ -55,11 +55,11 @@ In **Aspetto → Modalità notte** puoi programmare una fascia in cui attenuare 
 
 ## Orario e meteo sulla cornice
 
-L’orologio usa l’ora locale di Windows. In **Impostazioni → Aspetto** puoi togliere la spunta a **Mostra orario e meteo sulle foto**.
+L’orologio usa l’ora locale di Windows. In **Impostazioni → Aspetto** puoi scegliere separatamente **Mostra orario sulle foto** e **Mostra meteo sulle foto**.
 
 Per aggiungere il meteo, trova la tua entità `weather.*` in **Strumenti per sviluppatori → Stati** in Home Assistant. Dal profilo di Home Assistant, in **Sicurezza**, crea un **token di accesso a lunga durata**. In **Surface Frame → Impostazioni → Home Assistant** compila l’entità e il token, mantieni l’URL della dashboard e salva. Il token viene protetto per il tuo utente Windows ed è associato all’indirizzo di Home Assistant. Usa HTTPS se disponibile o una rete locale fidata. Il campo lasciato vuoto mantiene il token salvato per lo stesso indirizzo.
 
-Il widget mostra temperatura e condizioni e aggiorna i dati ogni cinque minuti. Se Home Assistant non risponde, i dati vengono nascosti dopo 15 minuti senza aggiornamenti. L’orologio rimane visibile.
+Il widget mostra temperatura e condizioni e aggiorna i dati ogni cinque minuti. Se Home Assistant non risponde, i dati vengono nascosti dopo 15 minuti senza aggiornamenti. L’orologio rimane visibile se attivato.
 
 ## Spegnimento programmato del display
 

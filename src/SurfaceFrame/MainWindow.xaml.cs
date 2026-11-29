@@ -347,9 +347,9 @@ public partial class MainWindow : Window
         var configured = WeatherSource.From(settings);
         if (configured is null)
         {
-            WeatherStatus = settings.ShowClockWeather
+            WeatherStatus = settings.WeatherVisible
                 ? "Per aggiungere il meteo, salva l’entità e il token di Home Assistant."
-                : "Widget orario e meteo disattivato.";
+                : "Meteo sulle foto disattivato.";
         }
         if (weatherSource == configured)
             return;
@@ -367,13 +367,13 @@ public partial class MainWindow : Window
             (mode == Mode.Frame || settingsWindow is not null))
             _ = ReadWeatherAsync(source);
 
-        bool visible = mode == Mode.Frame && current is not null && settings.ShowClockWeather;
-        PhotoClockWeather.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-        if (!visible)
-            return;
-
-        PhotoClockText.Text = DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture);
-        var reading = now < weatherExpires ? weatherReading : null;
+        bool photoVisible = mode == Mode.Frame && current is not null;
+        bool showClock = photoVisible && settings.ClockVisible;
+        var reading = photoVisible && settings.WeatherVisible && now < weatherExpires ? weatherReading : null;
+        PhotoClockWeather.Visibility = showClock || reading is not null ? Visibility.Visible : Visibility.Collapsed;
+        PhotoClockText.Visibility = showClock ? Visibility.Visible : Visibility.Collapsed;
+        if (showClock)
+            PhotoClockText.Text = DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture);
         PhotoWeatherText.Visibility = reading is not null ? Visibility.Visible : Visibility.Collapsed;
         if (reading is not null)
         {

@@ -13,7 +13,7 @@ internal sealed record WeatherSource(string Origin, string Entity, string Protec
     internal Uri Endpoint => new(new Uri(Origin), "/api/states/" + Entity);
 
     internal static WeatherSource? From(FrameSettings settings) =>
-        settings.ShowClockWeather && settings.DashboardUri is { } uri &&
+        settings.WeatherVisible && settings.DashboardUri is { } uri &&
         IsWeatherEntity(settings.WeatherEntity) && !string.IsNullOrEmpty(settings.WeatherTokenProtected)
             ? new(uri.GetLeftPart(UriPartial.Authority), settings.WeatherEntity, settings.WeatherTokenProtected)
             : null;

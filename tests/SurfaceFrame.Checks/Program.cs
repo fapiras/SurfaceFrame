@@ -165,6 +165,19 @@ internal static class Program
         if (WeatherSource.From(settings) is not null || WeatherSource.IsWeatherEntity("weather.casa/../switch.luci"))
             throw new InvalidOperationException("Configurazione meteo incompleta o entità non valida accettata.");
 
+        if (!settings.ClockVisible || !settings.WeatherVisible)
+            throw new InvalidOperationException("Preferenze del widget predefinite errate.");
+        settings.ShowClockWeather = false;
+        if (settings.ClockVisible || settings.WeatherVisible)
+            throw new InvalidOperationException("Preferenza del widget da 1.4.0 ignorata.");
+        settings.ShowClockOnPhotos = true;
+        if (!settings.ClockVisible || settings.WeatherVisible)
+            throw new InvalidOperationException("Impossibile mostrare soltanto l’orario.");
+        settings.ShowClockOnPhotos = false;
+        settings.ShowWeatherOnPhotos = true;
+        if (settings.ClockVisible || !settings.WeatherVisible)
+            throw new InvalidOperationException("Impossibile mostrare soltanto il meteo.");
+
         const string testToken = "header.payload.signature";
         settings.WeatherTokenProtected = WeatherSource.ProtectToken(settings.DashboardUri!, testToken);
         var source = WeatherSource.From(settings) ?? throw new InvalidOperationException("Sorgente meteo mancante.");
@@ -179,6 +192,10 @@ internal static class Program
         catch (System.Security.Cryptography.CryptographicException)
         {
         }
+
+        settings.ShowWeatherOnPhotos = false;
+        if (WeatherSource.From(settings) is not null)
+            throw new InvalidOperationException("Richieste meteo abilitate anche con widget disattivato.");
 
         var weather = WeatherReading.Parse("""{"state":"partlycloudy","attributes":{"temperature":14.3,"temperature_unit":"°C"}}""");
         if (weather is null || weather.Temperature != 14.3 || weather.Unit != "°C" ||

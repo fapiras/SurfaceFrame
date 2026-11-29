@@ -10,7 +10,8 @@
     }
   ],
   "dashboardUrl": "",
-  "showClockWeather": true,
+  "showClockOnPhotos": true,
+  "showWeatherOnPhotos": true,
   "weatherEntity": "",
   "displayOffEnabled": true,
   "displayOffTime": "23:30:00",

@@ -45,7 +45,8 @@ public partial class SettingsWindow : Window
         IncludeVerticalPhotos.IsChecked = settings.IncludeVerticalPhotos;
         ShowPhotoName.IsChecked = settings.ShowPhotoName;
         ShowPhotoDate.IsChecked = settings.ShowPhotoDate;
-        ShowClockWeather.IsChecked = settings.ShowClockWeather;
+        ShowClockOnPhotos.IsChecked = settings.ClockVisible;
+        ShowWeatherOnPhotos.IsChecked = settings.WeatherVisible;
         WeatherEntity.Text = settings.WeatherEntity;
         savedWeatherToken = settings.WeatherTokenProtected;
         savedWeatherOrigin = settings.DashboardUri?.GetLeftPart(UriPartial.Authority);
@@ -198,7 +199,8 @@ public partial class SettingsWindow : Window
                 IncludeVerticalPhotos = IncludeVerticalPhotos.IsChecked == true,
                 ShowPhotoName = ShowPhotoName.IsChecked == true,
                 ShowPhotoDate = ShowPhotoDate.IsChecked == true,
-                ShowClockWeather = ShowClockWeather.IsChecked == true,
+                ShowClockOnPhotos = ShowClockOnPhotos.IsChecked == true,
+                ShowWeatherOnPhotos = ShowWeatherOnPhotos.IsChecked == true,
                 WeatherEntity = WeatherEntity.Text.Trim(),
                 DisplayOffEnabled = DisplayOffEnabled.IsChecked == true,
                 DisplayOffTime = ReadTime(DisplayOffTime.Text),

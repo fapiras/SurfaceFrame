@@ -199,7 +199,8 @@
                         <TextBlock Style="{StaticResource Help}" Text="Togli la spunta per visualizzare tutta la foto." />
                         <CheckBox x:Name="ShowPhotoName" Content="Mostra il nome del file" />
                         <CheckBox x:Name="ShowPhotoDate" Content="Mostra la data della foto, quando disponibile" />
-                        <CheckBox x:Name="ShowClockWeather" Content="Mostra orario e meteo sulle foto" />
+                        <CheckBox x:Name="ShowClockOnPhotos" Content="Mostra orario sulle foto" />
+                        <CheckBox x:Name="ShowWeatherOnPhotos" Content="Mostra meteo sulle foto" />
                         <TextBlock Style="{StaticResource FieldLabel}" Text="Luminosità del display" />
                         <ComboBox x:Name="BrightnessModeSelect" Width="240" MinHeight="38" HorizontalAlignment="Left"
                                   SelectionChanged="BrightnessMode_Changed" AutomationProperties.Name="Modalità luminosità">
