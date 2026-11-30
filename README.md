@@ -61,11 +61,11 @@ Per aggiungere il meteo, trova la tua entità `weather.*` in **Strumenti per svi
 
 Il widget mostra temperatura e condizioni e aggiorna i dati ogni cinque minuti. Se Home Assistant non risponde, i dati vengono nascosti dopo 15 minuti senza aggiornamenti. L’orologio rimane visibile se attivato.
 
-## Spegnimento programmato del display
+## Oscuramento notturno
 
-In **Impostazioni → Sistema → Spegnimento del display** lo spegnimento è attivo alle **23:30**, ora locale. Puoi cambiare l’orario o disattivarlo. A quell’ora Surface Frame chiede a Windows di spegnere il pannello una volta al giorno, anche con la cornice minimizzata. Per riaccenderlo usa il tocco, il mouse o la tastiera.
+In **Impostazioni → Sistema → Oscuramento notturno** la cornice mostra una schermata nera dalle **23:30** alle **07:00** quando è in primo piano. Entrambi gli orari sono modificabili. Puoi toccare la cornice o premere un tasto per ripristinarla prima delle 07:00.
 
-Con l’opzione attiva, Surface Frame impedisce la sospensione per inattività quando è aperto e il Surface è collegato alla corrente. Home Assistant nella VM e Plex possono continuare a funzionare con il pannello spento. Per mantenere attivi i servizi anche ad app chiusa, imposta la sospensione in alimentazione da rete su **Mai** nelle impostazioni di Windows. La sospensione manuale e le azioni del coperchio o del pulsante di alimentazione seguono le impostazioni di Windows.
+Con questa opzione attiva, l’app chiede a Windows di mantenere il sistema e il display accesi durante l’inattività quando il Surface è collegato alla corrente. Così l’oscuramento evita di innescare Modern Standby e la VM può continuare a funzionare. Lo schermo rimane alimentato. La sospensione manuale e le azioni del coperchio o del pulsante di alimentazione seguono le impostazioni di Windows.
 
 ## Manutenzione
 

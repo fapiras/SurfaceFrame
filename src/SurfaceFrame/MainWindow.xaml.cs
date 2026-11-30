@@ -19,7 +19,7 @@ public partial class MainWindow : Window
     private enum Mode { Frame, Home, Desktop }
 
     private readonly LocalStorage storage;
-    private readonly DisplaySchedule displaySchedule;
+    private readonly DisplaySchedule displaySchedule = new();
     private readonly FrameWeather weatherClient = new();
     private WeatherSource? weatherSource;
     private WeatherReading? weatherReading;
@@ -76,7 +76,6 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         this.storage = storage;
-        displaySchedule = new DisplaySchedule(storage);
         Updates = new UpdateService(storage);
         settings = storage.Load();
         ConfigureWeather();
@@ -308,7 +307,7 @@ public partial class MainWindow : Window
     {
         if (closed)
             return;
-        displaySchedule.Tick(settings, new WindowInteropHelper(this).Handle);
+        displaySchedule.Tick(settings.DisplayOffEnabled);
         if (mode == Mode.Desktop && settingsWindow is null)
             return;
         DateTime now = DateTime.UtcNow;
@@ -666,7 +665,8 @@ public partial class MainWindow : Window
             ResetCachedPhotos();
             ClearPhotos();
         }
-        if (nightChanged)
+        if (nightChanged || previous.DisplayOffEnabled != updated.DisplayOffEnabled ||
+            previous.DisplayOffTime != updated.DisplayOffTime || previous.DisplayOnTime != updated.DisplayOnTime)
             nightOverridden = false;
         UpdatePhotoInfo();
         dashboard.Configure(updated.DashboardUri);
@@ -896,14 +896,16 @@ public partial class MainWindow : Window
 
     private void UpdateNightMode()
     {
-        bool scheduled = settings.IsNight(TimeOnly.FromDateTime(DateTime.Now));
-        if (!scheduled)
+        var time = TimeOnly.FromDateTime(DateTime.Now);
+        bool scheduled = settings.IsNight(time);
+        bool blackout = settings.IsBlackout(time);
+        if (!scheduled && !blackout)
             nightOverridden = false;
-        bool active = scheduled && !nightOverridden && settingsWindow is null && mode != Mode.Desktop;
+        bool active = (scheduled || blackout) && !nightOverridden && settingsWindow is null && mode != Mode.Desktop;
         if (active && !nightWasActive && mode == Mode.Home)
             ShowFrame();
         nightWasActive = active;
-        var black = active && settings.NightBlackScreen && mode == Mode.Frame ? Visibility.Visible : Visibility.Collapsed;
+        var black = active && (blackout || settings.NightBlackScreen) && mode == Mode.Frame ? Visibility.Visible : Visibility.Collapsed;
         if (NightBlack.Visibility != black)
         {
             NightBlack.Visibility = black;
@@ -911,7 +913,7 @@ public partial class MainWindow : Window
                 NightBlack.Focus();
             UpdateCommands();
         }
-        NightDim.Visibility = active && mode == Mode.Frame && !settings.NightBlackScreen
+        NightDim.Visibility = active && mode == Mode.Frame && !blackout && !settings.NightBlackScreen
             ? Visibility.Visible : Visibility.Collapsed;
     }
 

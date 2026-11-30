@@ -42,6 +42,10 @@ public sealed class FrameSettings
     public TimeOnly NightEnd { get; set; } = new(7, 0);
     public bool DisplayOffEnabled { get; set; } = true;
     public TimeOnly DisplayOffTime { get; set; } = new(23, 30);
+    public TimeOnly DisplayOnTime { get; set; } = new(7, 0);
+
+    internal bool IsBlackout(TimeOnly time) => DisplayOffEnabled &&
+        time.IsBetween(DisplayOffTime, DisplayOnTime);
 
     internal double PhotoRatioFilter => IncludeVerticalPhotos ? 0 : MinimumAspectRatio;
 
@@ -73,6 +77,8 @@ public sealed class FrameSettings
             throw new ArgumentException("Controlla gli intervalli e il rapporto minimo delle foto.");
         if (!Enum.IsDefined(BrightnessMode) || ManualBrightness is < 5 or > 100)
             throw new ArgumentException("Controlla il valore della luminosità.");
+        if (DisplayOffEnabled && DisplayOffTime == DisplayOnTime)
+            throw new ArgumentException("Gli orari di oscuramento e ripristino devono essere diversi.");
         if (NightEnabled && NightStart == NightEnd)
             throw new ArgumentException("Gli orari di inizio e fine della modalità notte devono essere diversi.");
         if (Sources.Any(source => source is null || !FolderSource.IsValid(source.Address)))

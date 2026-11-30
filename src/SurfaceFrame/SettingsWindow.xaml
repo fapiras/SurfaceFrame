@@ -237,13 +237,15 @@
                     <StackPanel Margin="16,10,16,16">
                         <CheckBox x:Name="AutoStart" Content="Avvia Surface Frame all’accesso a Windows" />
                         <CheckBox x:Name="StartInFrame" Content="Mostra la cornice all’avvio automatico" />
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="Spegnimento del display" />
-                        <CheckBox x:Name="DisplayOffEnabled" Content="Spegni il display ogni giorno" />
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Oscuramento notturno" />
+                        <CheckBox x:Name="DisplayOffEnabled" Content="Oscura la cornice ogni notte" />
                         <WrapPanel Margin="0,5,0,4">
-                            <TextBlock Text="Alle" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <TextBox x:Name="DisplayOffTime" Width="66" AutomationProperties.Name="Orario di spegnimento del display" />
+                            <TextBlock Text="Dalle" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBox x:Name="DisplayOffTime" Width="66" AutomationProperties.Name="Inizio oscuramento" />
+                            <TextBlock Text="alle" VerticalAlignment="Center" Margin="10,0,8,0" />
+                            <TextBox x:Name="DisplayOnTime" Width="66" AutomationProperties.Name="Fine oscuramento" />
                         </WrapPanel>
-                        <TextBlock Style="{StaticResource Help}" Text="A Surface Frame aperto, anche se minimizzato. Collegato alla corrente, Windows resta attivo durante l’inattività. Tocca lo schermo o usa la tastiera per riaccenderlo." />
+                        <TextBlock Style="{StaticResource Help}" Text="La cornice mostra uno schermo nero nella fascia scelta. Con l’app aperta e collegato alla corrente, il PC e il pannello restano attivi. Tocca la cornice o premi un tasto per ripristinarla in anticipo." />
                         <TextBlock Style="{StaticResource FieldLabel}" Text="Aggiornamenti" />
                         <TextBlock x:Name="UpdateStatusText" Style="{StaticResource Help}" />
                         <TextBlock x:Name="ReleaseNotes" Style="{StaticResource Help}" Margin="0,8,0,0" Visibility="Collapsed" />

@@ -52,6 +52,7 @@ public partial class SettingsWindow : Window
         savedWeatherOrigin = settings.DashboardUri?.GetLeftPart(UriPartial.Authority);
         DisplayOffEnabled.IsChecked = settings.DisplayOffEnabled;
         DisplayOffTime.Text = settings.DisplayOffTime.ToString("HH:mm", CultureInfo.InvariantCulture);
+        DisplayOnTime.Text = settings.DisplayOnTime.ToString("HH:mm", CultureInfo.InvariantCulture);
         CachePhotos.IsChecked = settings.CachePhotos;
         ManualBrightness.Value = settings.ManualBrightness;
         BrightnessModeSelect.SelectedIndex = (int)settings.BrightnessMode;
@@ -204,6 +205,7 @@ public partial class SettingsWindow : Window
                 WeatherEntity = WeatherEntity.Text.Trim(),
                 DisplayOffEnabled = DisplayOffEnabled.IsChecked == true,
                 DisplayOffTime = ReadTime(DisplayOffTime.Text),
+                DisplayOnTime = ReadTime(DisplayOnTime.Text),
                 CachePhotos = CachePhotos.IsChecked == true,
                 BrightnessMode = (DisplayBrightnessMode)BrightnessModeSelect.SelectedIndex,
                 ManualBrightness = (int)ManualBrightness.Value,

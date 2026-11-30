@@ -18,7 +18,7 @@ internal static class Program
         CheckNightSchedule();
         CheckDisplayOffSchedule();
         CheckWeather();
-        Console.WriteLine("OK: spegnimento display giornaliero e meteo Home Assistant.");
+        Console.WriteLine("OK: oscuramento e ripristino giornalieri e meteo Home Assistant.");
         CheckAdaptiveBrightness();
         CheckOfflinePhoto();
         Console.WriteLine("OK: modalità notte e salvataggio e riproduzione offline.");
@@ -143,16 +143,14 @@ internal static class Program
     private static void CheckDisplayOffSchedule()
     {
         var settings = new FrameSettings();
-        var evening = new DateTime(2026, 11, 29, 23, 30, 0);
-        var today = DateOnly.FromDateTime(evening);
-        if (!settings.DisplayOffEnabled || settings.DisplayOffTime != new TimeOnly(23, 30) ||
-            DisplaySchedule.IsDue(evening.AddSeconds(-1), settings.DisplayOffTime, null) ||
-            !DisplaySchedule.IsDue(evening, settings.DisplayOffTime, null) ||
-            !DisplaySchedule.IsDue(evening.AddMinutes(1), settings.DisplayOffTime, today.AddDays(-1)) ||
-            DisplaySchedule.IsDue(evening.AddSeconds(1), settings.DisplayOffTime, today) ||
-            DisplaySchedule.IsDue(evening.AddMinutes(2), settings.DisplayOffTime, null) ||
-            !DisplaySchedule.IsDue(evening.AddDays(1), settings.DisplayOffTime, today))
-            throw new InvalidOperationException("Orario di spegnimento o limitazione giornaliera errati.");
+        if (!settings.DisplayOffEnabled || settings.IsBlackout(new(23, 29)) ||
+            !settings.IsBlackout(new(23, 30)) || !settings.IsBlackout(new(0, 0)) ||
+            !settings.IsBlackout(new(6, 59)) || settings.IsBlackout(new(7, 0)))
+            throw new InvalidOperationException("Fascia notturna o ripristino mattutino errati.");
+
+        settings.DisplayOffEnabled = false;
+        if (settings.IsBlackout(new(23, 45)))
+            throw new InvalidOperationException("Oscuramento programmato ancora attivo dopo la disattivazione.");
     }
 
     private static void CheckWeather()
