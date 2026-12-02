@@ -191,6 +191,19 @@ internal static class Program
         {
         }
 
+        settings.WeatherEntity = "";
+        if (WeatherSource.From(settings)?.Endpoint.AbsolutePath != "/api/states")
+            throw new InvalidOperationException("Individuazione automatica delle entità meteo disabilitata.");
+
+        var discovery = WeatherReading.Discover("""
+            [{"entity_id":"switch.luce","state":"off"},
+             {"entity_id":"weather.casa","state":"sunny","attributes":{"temperature":14,"temperature_unit":"°C"}}]
+            """);
+        if (discovery.Reading?.Temperature != 14 || WeatherReading.Discover("[]").Reading is not null ||
+            !WeatherReading.Discover("""[{"entity_id":"weather.casa"},{"entity_id":"weather.milano"}]""")
+                .Status.Contains("weather.milano", StringComparison.Ordinal))
+            throw new InvalidOperationException("Individuazione automatica delle entità meteo errata.");
+
         settings.ShowWeatherOnPhotos = false;
         if (WeatherSource.From(settings) is not null)
             throw new InvalidOperationException("Richieste meteo abilitate anche con widget disattivato.");

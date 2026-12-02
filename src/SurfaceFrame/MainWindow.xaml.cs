@@ -347,7 +347,8 @@ public partial class MainWindow : Window
         if (configured is null)
         {
             WeatherStatus = settings.WeatherVisible
-                ? "Per aggiungere il meteo, salva l’entità e il token di Home Assistant."
+                ? (settings.DashboardUri is null ? "Inserisci l’URL della dashboard di Home Assistant."
+                    : "Per aggiungere il meteo, salva il token di accesso di Home Assistant.")
                 : "Meteo sulle foto disattivato.";
         }
         if (weatherSource == configured)
@@ -358,6 +359,16 @@ public partial class MainWindow : Window
         weatherDue = DateTime.MinValue;
         if (configured is not null)
             WeatherStatus = "Lettura del meteo in corso…";
+    }
+
+    internal void RefreshWeather()
+    {
+        if (weatherSource is null || readingWeather)
+            return;
+
+        WeatherStatus = "Lettura del meteo in corso…";
+        weatherDue = DateTime.MinValue;
+        UpdateClockWeather(DateTime.UtcNow);
     }
 
     private void UpdateClockWeather(DateTime now)

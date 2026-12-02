@@ -10,11 +10,11 @@ namespace SurfaceFrame;
 
 internal sealed record WeatherSource(string Origin, string Entity, string ProtectedToken)
 {
-    internal Uri Endpoint => new(new Uri(Origin), "/api/states/" + Entity);
+    internal Uri Endpoint => new(new Uri(Origin), Entity.Length == 0 ? "/api/states" : "/api/states/" + Entity);
 
     internal static WeatherSource? From(FrameSettings settings) =>
         settings.WeatherVisible && settings.DashboardUri is { } uri &&
-        IsWeatherEntity(settings.WeatherEntity) && !string.IsNullOrEmpty(settings.WeatherTokenProtected)
+        (settings.WeatherEntity.Length == 0 || IsWeatherEntity(settings.WeatherEntity)) && !string.IsNullOrEmpty(settings.WeatherTokenProtected)
             ? new(uri.GetLeftPart(UriPartial.Authority), settings.WeatherEntity, settings.WeatherTokenProtected)
             : null;
 
@@ -63,7 +63,11 @@ internal sealed record WeatherReading(string Condition, double Temperature, stri
     internal static WeatherReading? Parse(string json)
     {
         using var document = JsonDocument.Parse(json);
-        var root = document.RootElement;
+        return Parse(document.RootElement);
+    }
+
+    private static WeatherReading? Parse(JsonElement root)
+    {
         if (root.ValueKind != JsonValueKind.Object ||
             !root.TryGetProperty("state", out var state) || state.ValueKind != JsonValueKind.String ||
             state.GetString() is not { Length: > 0 } condition || condition is "unavailable" or "unknown" ||
@@ -76,12 +80,36 @@ internal sealed record WeatherReading(string Condition, double Temperature, stri
 
         return new(condition, number, unit.GetString()!);
     }
+
+    internal static (WeatherReading? Reading, string Status) Discover(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        var root = document.RootElement;
+        if (root.ValueKind != JsonValueKind.Array)
+            throw new JsonException();
+
+        var entities = new List<(string Id, WeatherReading? Reading)>();
+        foreach (var item in root.EnumerateArray())
+        {
+            if (item.ValueKind == JsonValueKind.Object && item.TryGetProperty("entity_id", out var id) &&
+                id.ValueKind == JsonValueKind.String && id.GetString() is { } entity && WeatherSource.IsWeatherEntity(entity))
+                entities.Add((entity, Parse(item)));
+        }
+
+        if (entities.Count == 0)
+            return (null, "Home Assistant non espone entità weather.*.");
+        if (entities.Count > 1)
+            return (null, "Scegli un’entità meteo: " + string.Join(", ", entities.Select(item => item.Id).Take(8)));
+
+        var (name, reading) = entities[0];
+        return (reading, reading is null ? $"Dati meteo non disponibili per {name}." : $"Meteo collegato: {name}.");
+    }
 }
 
 internal sealed class FrameWeather : IDisposable
 {
     private readonly HttpClient client = new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false,
-        UseProxy = false }) { Timeout = TimeSpan.FromSeconds(8), MaxResponseContentBufferSize = 64 * 1024 };
+        UseProxy = false }) { Timeout = TimeSpan.FromSeconds(8), MaxResponseContentBufferSize = 8 * 1024 * 1024 };
 
     internal async Task<(WeatherReading? Reading, string Status)> ReadAsync(WeatherSource source)
     {
@@ -94,9 +122,15 @@ internal sealed class FrameWeather : IDisposable
                 return (null, "Home Assistant ha rifiutato il token meteo.");
             if (response.StatusCode == HttpStatusCode.NotFound)
                 return (null, "Entità meteo non trovata in Home Assistant.");
+            if ((int)response.StatusCode is >= 300 and < 400)
+                return (null, "Home Assistant reindirizza la richiesta. Usa l’indirizzo finale della dashboard.");
             response.EnsureSuccessStatusCode();
-            var reading = WeatherReading.Parse(await response.Content.ReadAsStringAsync());
-            return (reading, reading is null ? "Dati meteo non disponibili in Home Assistant." : "Meteo collegato.");
+            string json = await response.Content.ReadAsStringAsync();
+            if (source.Entity.Length == 0)
+                return WeatherReading.Discover(json);
+
+            var reading = WeatherReading.Parse(json);
+            return (reading, reading is null ? $"Dati meteo non disponibili per {source.Entity}." : $"Meteo collegato: {source.Entity}.");
         }
         catch (Exception error) when (error is CryptographicException or FormatException)
         {

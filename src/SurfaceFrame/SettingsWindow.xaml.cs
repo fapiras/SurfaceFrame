@@ -222,8 +222,6 @@ public partial class SettingsWindow : Window
             if (RemoveWeatherToken.IsChecked != true && WeatherToken.Password.Trim() is { Length: > 0 } token)
             {
                 var uri = settings.DashboardUri ?? throw new ArgumentException("Inserisci l’indirizzo di Home Assistant per il meteo.");
-                if (!WeatherSource.IsWeatherEntity(settings.WeatherEntity))
-                    throw new ArgumentException("Inserisci l’entità meteo di Home Assistant, ad esempio weather.casa.");
                 settings.WeatherTokenProtected = WeatherSource.ProtectToken(uri, token);
             }
             else if (RemoveWeatherToken.IsChecked != true && savedWeatherOrigin == weatherOrigin)
@@ -248,6 +246,15 @@ public partial class SettingsWindow : Window
         {
             ResultText.Text = "Impossibile salvare. Verifica l’accesso alla configurazione e all’avvio automatico.";
             return false;
+        }
+    }
+
+    private void VerifyWeather_Click(object sender, RoutedEventArgs args)
+    {
+        if (SaveForm())
+        {
+            frame.RefreshWeather();
+            UpdateStatus();
         }
     }
 

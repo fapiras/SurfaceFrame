@@ -181,12 +181,14 @@
                                  AutomationProperties.Name="Secondi di inattività" />
                         <TextBlock x:Name="DashboardStatusText" Style="{StaticResource Help}" Margin="0,17,0,0" />
                         <TextBlock Style="{StaticResource FieldLabel}" Text="Meteo sulla cornice" />
-                        <TextBlock Style="{StaticResource Help}" Text="Usa un’entità meteo di Home Assistant e un token di accesso a lunga durata dal tuo profilo." Margin="0,0,0,8" />
+                        <TextBlock Style="{StaticResource Help}" Text="Usa un token di accesso a lunga durata dal tuo profilo Home Assistant. Puoi lasciare vuota l’entità se Home Assistant ne ha una sola." Margin="0,0,0,8" />
                         <TextBox x:Name="WeatherEntity" AutomationProperties.Name="Entità meteo, ad esempio weather.casa" />
                         <TextBlock Style="{StaticResource FieldLabel}" Text="Token meteo di Home Assistant" />
                         <PasswordBox x:Name="WeatherToken" AutomationProperties.Name="Token meteo di Home Assistant"
                                      Padding="8" MinHeight="38" Background="{StaticResource Canvas}" Foreground="{StaticResource Text}" />
                         <CheckBox x:Name="RemoveWeatherToken" Content="Rimuovi il token salvato" />
+                        <Button Content="Salva e verifica il meteo" Click="VerifyWeather_Click"
+                                Style="{StaticResource Action}" HorizontalAlignment="Left" Margin="0,6,0,0" />
                         <TextBlock x:Name="WeatherStatusText" Style="{StaticResource Help}" Margin="0,6,0,0" />
                     </StackPanel>
                 </ScrollViewer>

@@ -26,11 +26,15 @@
             <Image x:Name="BackPhoto" Stretch="UniformToFill" />
             <Image x:Name="FrontPhoto" Stretch="UniformToFill" />
             <Border x:Name="PhotoClockWeather" Visibility="Collapsed" IsHitTestVisible="False"
-                    HorizontalAlignment="Left" VerticalAlignment="Top" Margin="20" Padding="14,8"
-                    Background="#80000000" CornerRadius="12" TextOptions.TextFormattingMode="Display">
+                    HorizontalAlignment="Left" VerticalAlignment="Top" Margin="36,24,20,20"
+                    TextOptions.TextFormattingMode="Display">
+                <Border.Effect>
+                    <DropShadowEffect Color="Black" BlurRadius="16" ShadowDepth="2" Opacity="0.8" />
+                </Border.Effect>
                 <StackPanel>
-                    <TextBlock x:Name="PhotoClockText" Foreground="White" FontSize="26" FontWeight="SemiBold" />
-                    <TextBlock x:Name="PhotoWeatherText" Foreground="White" FontSize="16" Visibility="Collapsed" />
+                    <TextBlock x:Name="PhotoClockText" Foreground="#BDFFFFFF" FontSize="92" FontWeight="Light" />
+                    <TextBlock x:Name="PhotoWeatherText" Foreground="#D9FFFFFF" FontSize="25"
+                               FontWeight="SemiBold" Margin="4,0,0,0" Visibility="Collapsed" />
                 </StackPanel>
             </Border>
             <Border x:Name="EmptyFrame" Background="{StaticResource Canvas}" Padding="32">
