@@ -32,8 +32,8 @@
                     <DropShadowEffect Color="Black" BlurRadius="16" ShadowDepth="2" Opacity="0.8" />
                 </Border.Effect>
                 <StackPanel>
-                    <TextBlock x:Name="PhotoClockText" Foreground="#BDFFFFFF" FontSize="92" FontWeight="Light" />
-                    <TextBlock x:Name="PhotoWeatherText" Foreground="#D9FFFFFF" FontSize="25"
+                    <TextBlock x:Name="PhotoClockText" Foreground="#BDFFFFFF" FontSize="184" FontWeight="Light" />
+                    <TextBlock x:Name="PhotoWeatherText" Foreground="#D9FFFFFF" FontSize="50"
                                FontWeight="SemiBold" Margin="4,0,0,0" Visibility="Collapsed" />
                 </StackPanel>
             </Border>
