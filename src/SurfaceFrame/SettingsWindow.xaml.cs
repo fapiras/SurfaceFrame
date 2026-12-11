@@ -48,6 +48,7 @@ public partial class SettingsWindow : Window
         ShowClockOnPhotos.IsChecked = settings.ClockVisible;
         ShowWeatherOnPhotos.IsChecked = settings.WeatherVisible;
         ShowBosePlayer.IsChecked = settings.ShowBosePlayer;
+        BoseEntity.Text = settings.BoseEntity;
         WeatherEntity.Text = settings.WeatherEntity;
         savedWeatherToken = settings.WeatherTokenProtected;
         savedWeatherOrigin = settings.DashboardUri?.GetLeftPart(UriPartial.Authority);
@@ -81,6 +82,7 @@ public partial class SettingsWindow : Window
         BrightnessStatusText.Text = frame.BrightnessStatus;
         DashboardStatusText.Text = frame.DashboardStatus;
         WeatherStatusText.Text = frame.WeatherStatus;
+        BoseStatusText.Text = frame.BoseStatus;
         RemoveWeatherToken.IsEnabled = savedWeatherToken.Length > 0;
         DiagnosticText.Text = string.Join(Environment.NewLine,
             new[] { frame.StartupError, frame.OneDriveStatus, frame.DashboardStatus, frame.PhotoError }
@@ -204,6 +206,7 @@ public partial class SettingsWindow : Window
                 ShowClockOnPhotos = ShowClockOnPhotos.IsChecked == true,
                 ShowWeatherOnPhotos = ShowWeatherOnPhotos.IsChecked == true,
                 ShowBosePlayer = ShowBosePlayer.IsChecked == true,
+                BoseEntity = string.IsNullOrWhiteSpace(BoseEntity.Text) ? FrameSettings.DefaultBoseEntity : BoseEntity.Text.Trim(),
                 WeatherEntity = WeatherEntity.Text.Trim(),
                 DisplayOffEnabled = DisplayOffEnabled.IsChecked == true,
                 DisplayOffTime = ReadTime(DisplayOffTime.Text),
@@ -249,6 +252,12 @@ public partial class SettingsWindow : Window
             ResultText.Text = "Impossibile salvare. Verifica l’accesso alla configurazione e all’avvio automatico.";
             return false;
         }
+    }
+
+    private void VerifyBose_Click(object sender, RoutedEventArgs args)
+    {
+        if (SaveForm())
+            UpdateStatus();
     }
 
     private void VerifyWeather_Click(object sender, RoutedEventArgs args)

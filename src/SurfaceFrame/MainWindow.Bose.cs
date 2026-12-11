@@ -14,11 +14,11 @@ public partial class MainWindow
     private const int PreviousFeature = 16;
     private const int NextFeature = 32;
     private const int PlayFeature = 16384;
-    private const string BoseEntity = "media_player.soggiorno_bose_soundbar";
+    internal string BoseStatus { get; private set; } = "";
     private readonly HttpClient boseClient = new(new HttpClientHandler
         { AllowAutoRedirect = false, UseCookies = false, UseProxy = false })
         { Timeout = TimeSpan.FromSeconds(6), MaxResponseContentBufferSize = 2 * 1024 * 1024 };
-    private sealed record BoseConnection(string Origin, string Token);
+    private sealed record BoseConnection(string Origin, string Token, string Entity);
     internal sealed record BoseTrack(string Title, string Artist, string Album, string Picture, bool Paused, int Features);
     private BoseConnection? boseConnection;
     private BoseTrack? boseTrack;
@@ -31,7 +31,7 @@ public partial class MainWindow
     {
         var connection = settings.ShowBosePlayer && settings.DashboardUri is { } uri &&
             !string.IsNullOrEmpty(settings.WeatherTokenProtected)
-            ? new BoseConnection(uri.GetLeftPart(UriPartial.Authority), settings.WeatherTokenProtected) : null;
+            ? new BoseConnection(uri.GetLeftPart(UriPartial.Authority), settings.WeatherTokenProtected, settings.BoseEntity) : null;
         if (connection != boseConnection)
         {
             boseConnection = connection;
@@ -41,11 +41,16 @@ public partial class MainWindow
             BoseCover.Source = null;
             BoseCover.Visibility = Visibility.Collapsed;
             BoseCommandStatus.Text = "";
+            BoseStatus = "Lettura dello stato Bose…";
         }
+        if (connection is null)
+            BoseStatus = !settings.ShowBosePlayer ? "Player Bose disattivato in Aspetto."
+                : settings.DashboardUri is null ? "Inserisci l’URL di Home Assistant."
+                : "Salva il token Home Assistant per meteo e Bose.";
 
         bool visible = mode == Mode.Frame && current is not null && NightBlack.Visibility != Visibility.Visible;
         BosePanel.Visibility = visible && boseTrack is not null ? Visibility.Visible : Visibility.Collapsed;
-        if (visible && connection is not null && !bosePolling && !boseCommandPending && now >= boseDue)
+        if ((visible || settingsWindow is not null) && connection is not null && !bosePolling && !boseCommandPending && now >= boseDue)
             _ = PollBoseAsync(connection);
     }
 
@@ -54,7 +59,7 @@ public partial class MainWindow
         bosePolling = true;
         try
         {
-            using var request = BoseRequest(connection, HttpMethod.Get, new Uri(new Uri(connection.Origin), "/api/states/" + BoseEntity));
+            using var request = BoseRequest(connection, HttpMethod.Get, new Uri(new Uri(connection.Origin), "/api/states/" + connection.Entity));
             using var response = await boseClient.SendAsync(request);
             response.EnsureSuccessStatusCode();
             using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -62,6 +67,10 @@ public partial class MainWindow
                 return;
 
             boseTrack = ReadBoseTrack(json.RootElement);
+            string state = json.RootElement.ValueKind == JsonValueKind.Object ? BoseText(json.RootElement, "state") : "";
+            BoseStatus = boseTrack is { } currentTrack
+                ? $"{connection.Entity} · {state} · {currentTrack.Title}"
+                : $"{connection.Entity} · Stato: {state}. Avvia un brano sulla Bose per verificare l’entità.";
             if (boseTrack is { } track)
             {
                 BoseTitle.Text = track.Title;
@@ -79,7 +88,18 @@ public partial class MainWindow
         catch (Exception error) when (IsBoseRequestError(error))
         {
             if (connection == boseConnection)
+            {
                 boseTrack = null;
+                BoseStatus = error switch
+                {
+                    HttpRequestException { StatusCode: System.Net.HttpStatusCode.NotFound } =>
+                        $"Entità non trovata: {connection.Entity}. Controlla il campo Entità Bose.",
+                    HttpRequestException { StatusCode: System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden } =>
+                        "Home Assistant ha rifiutato il token.",
+                    CryptographicException or FormatException => "Inserisci di nuovo il token per questo indirizzo.",
+                    _ => "Impossibile leggere lo stato Bose. Controlla l’URL e la connessione a Home Assistant."
+                };
+            }
         }
         finally
         {
@@ -97,12 +117,12 @@ public partial class MainWindow
         string title = BoseText(attributes, "media_title");
         string artist = BoseText(attributes, "media_artist");
         string kind = BoseText(attributes, "media_content_type").ToLowerInvariant();
-        if (state is not ("playing" or "paused") || title.Length == 0 ||
+        if (state is not ("playing" or "paused") ||
             (kind is "video" or "tvshow" or "movie" or "channel" && artist.Length == 0))
             return null;
         int features = attributes.TryGetProperty("supported_features", out var flag) &&
             flag.ValueKind == JsonValueKind.Number && flag.TryGetInt32(out int parsed) ? parsed : 0;
-        return new(title, artist, BoseText(attributes, "media_album_name"),
+        return new(title.Length == 0 ? "Bose · Brano senza titolo" : title, artist, BoseText(attributes, "media_album_name"),
             BoseText(attributes, "entity_picture"), state == "paused", features);
     }
 
@@ -168,7 +188,7 @@ public partial class MainWindow
         {
             using var request = BoseRequest(connection, HttpMethod.Post,
                 new Uri(new Uri(connection.Origin), "/api/services/media_player/" + action));
-            request.Content = JsonContent.Create(new { entity_id = BoseEntity });
+            request.Content = JsonContent.Create(new { entity_id = connection.Entity });
             using var response = await boseClient.SendAsync(request);
             response.EnsureSuccessStatusCode();
         }

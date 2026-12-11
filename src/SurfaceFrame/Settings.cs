@@ -30,6 +30,8 @@ public sealed class FrameSettings
     public bool? ShowClockOnPhotos { get; set; }
     public bool? ShowWeatherOnPhotos { get; set; }
     public bool ShowBosePlayer { get; set; } = true;
+    public const string DefaultBoseEntity = "media_player.soggiorno_bose_soundbar";
+    public string BoseEntity { get; set; } = DefaultBoseEntity;
     internal bool ClockVisible => ShowClockOnPhotos ?? ShowClockWeather;
     internal bool WeatherVisible => ShowWeatherOnPhotos ?? ShowClockWeather;
     public string WeatherEntity { get; set; } = "";
@@ -70,6 +72,8 @@ public sealed class FrameSettings
             throw new ArgumentException("Inserisci l’ID applicazione Microsoft (un GUID).");
         if (DashboardUrl.Length > 0 && DashboardUri is null)
             throw new ArgumentException("L’indirizzo Home Assistant deve iniziare con http:// o https://.");
+        if (!System.Text.RegularExpressions.Regex.IsMatch(BoseEntity, @"\Amedia_player\.[a-z0-9_]+\z"))
+            throw new ArgumentException("Inserisci un’entità Bose del tipo media_player.nome.");
         if (WeatherEntity.Length > 0 && !WeatherSource.IsWeatherEntity(WeatherEntity))
             throw new ArgumentException("Inserisci un’entità meteo valida, ad esempio weather.casa.");
         if (SlideSeconds is < 3 or > 3600 || InactivitySeconds is < 5 or > 3600 ||

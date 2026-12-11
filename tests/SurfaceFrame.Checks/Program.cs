@@ -224,6 +224,12 @@ internal static class Program
             """);
         if (MainWindow.ReadBoseTrack(paused.RootElement) is not { Paused: true, Artist: "Artista", Features: 16433 })
             throw new InvalidOperationException("Metadati o stato Bose non riconosciuti.");
+        using var withoutTitle = System.Text.Json.JsonDocument.Parse("""
+            {"state":"playing","attributes":{"supported_features":33}}
+            """);
+        if (MainWindow.ReadBoseTrack(withoutTitle.RootElement) is not { Title: "Bose · Brano senza titolo", Features: 33 })
+            throw new InvalidOperationException("La Bose in riproduzione senza titolo deve mostrare i comandi.");
+
         using var tv = System.Text.Json.JsonDocument.Parse("""
             {"state":"playing","attributes":{"media_title":"TV","media_content_type":"video"}}
             """);

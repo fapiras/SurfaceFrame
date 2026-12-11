@@ -190,6 +190,11 @@
                         <Button Content="Salva e verifica il meteo" Click="VerifyWeather_Click"
                                 Style="{StaticResource Action}" HorizontalAlignment="Left" Margin="0,6,0,0" />
                         <TextBlock x:Name="WeatherStatusText" Style="{StaticResource Help}" Margin="0,6,0,0" />
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Entità Bose" />
+                        <TextBox x:Name="BoseEntity" AutomationProperties.Name="Entità Bose" />
+                        <Button Content="Salva e verifica Bose" Click="VerifyBose_Click"
+                                Style="{StaticResource Action}" HorizontalAlignment="Left" Margin="0,6,0,0" />
+                        <TextBlock x:Name="BoseStatusText" Style="{StaticResource Help}" Margin="0,6,0,0" />
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
