@@ -55,6 +55,31 @@
                 MaxWidth="580" Padding="13,8">
             <TextBlock x:Name="PhotoInfo" Foreground="{StaticResource Text}" TextTrimming="CharacterEllipsis" />
         </Border>
+        <Border x:Name="BosePanel" Visibility="Collapsed" HorizontalAlignment="Left"
+                VerticalAlignment="Bottom" Margin="36,20,20,65" Padding="16" Width="450"
+                Background="#D91A232C" CornerRadius="16">
+            <StackPanel>
+                <DockPanel>
+                    <Image x:Name="BoseCover" DockPanel.Dock="Left" Width="54" Height="54"
+                           Stretch="UniformToFill" Margin="0,0,12,0" Visibility="Collapsed" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="BoseTitle" Foreground="White" FontSize="26"
+                                   FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="BoseDetails" Foreground="#DDFFFFFF" FontSize="17"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </DockPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button x:Name="BosePrevious" Style="{StaticResource Action}" Content="⏮"
+                            AutomationProperties.Name="Brano precedente" Click="BosePrevious_Click" MinWidth="52" />
+                    <Button x:Name="BoseToggle" Style="{StaticResource Action}" Content="⏸"
+                            Click="BoseToggle_Click" MinWidth="52" Margin="8,0" />
+                    <Button x:Name="BoseNext" Style="{StaticResource Action}" Content="⏭"
+                            AutomationProperties.Name="Brano successivo" Click="BoseNext_Click" MinWidth="52" />
+                </StackPanel>
+                <TextBlock x:Name="BoseCommandStatus" Foreground="#DDFFFFFF" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
         <Border x:Name="NightDim" Background="#99000000" IsHitTestVisible="False" Visibility="Collapsed" />
         <Button x:Name="NightBlack" Background="Black" Foreground="Black" Visibility="Collapsed" Click="Wake_Click"
                 AutomationProperties.Name="Riattiva lo schermo">

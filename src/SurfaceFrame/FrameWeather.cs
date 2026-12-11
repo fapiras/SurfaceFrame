@@ -36,8 +36,10 @@ internal sealed record WeatherSource(string Origin, string Entity, string Protec
         }
     }
 
-    internal string ReadToken() => Encoding.UTF8.GetString(ProtectedData.Unprotect(
-        Convert.FromBase64String(ProtectedToken), Entropy(Origin), DataProtectionScope.CurrentUser));
+    internal string ReadToken() => ReadToken(Origin, ProtectedToken);
+
+    internal static string ReadToken(string origin, string protectedToken) => Encoding.UTF8.GetString(
+        ProtectedData.Unprotect(Convert.FromBase64String(protectedToken), Entropy(origin), DataProtectionScope.CurrentUser));
 
     private static byte[] Entropy(string origin) => Encoding.UTF8.GetBytes("SurfaceFrame Weather " + origin);
 }

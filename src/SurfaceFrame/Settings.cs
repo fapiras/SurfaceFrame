@@ -29,6 +29,7 @@ public sealed class FrameSettings
     public bool ShowClockWeather { get; set; } = true;
     public bool? ShowClockOnPhotos { get; set; }
     public bool? ShowWeatherOnPhotos { get; set; }
+    public bool ShowBosePlayer { get; set; } = true;
     internal bool ClockVisible => ShowClockOnPhotos ?? ShowClockWeather;
     internal bool WeatherVisible => ShowWeatherOnPhotos ?? ShowClockWeather;
     public string WeatherEntity { get; set; } = "";

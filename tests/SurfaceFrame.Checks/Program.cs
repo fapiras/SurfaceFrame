@@ -18,6 +18,7 @@ internal static class Program
         CheckNightSchedule();
         CheckDisplayOffSchedule();
         CheckWeather();
+        CheckBoseTrack();
         Console.WriteLine("OK: oscuramento e ripristino giornalieri e meteo Home Assistant.");
         CheckAdaptiveBrightness();
         CheckOfflinePhoto();
@@ -214,6 +215,20 @@ internal static class Program
             WeatherReading.Parse("""{"state":"unavailable","attributes":{"temperature":14.3,"temperature_unit":"°C"}}""") is not null ||
             WeatherReading.Parse("""{"state":"sunny","attributes":{"temperature":"malformed","temperature_unit":"°C"}}""") is not null)
             throw new InvalidOperationException("Interpretazione della risposta meteo errata.");
+    }
+
+    private static void CheckBoseTrack()
+    {
+        using var paused = System.Text.Json.JsonDocument.Parse("""
+            {"state":"paused","attributes":{"media_title":"Brano","media_artist":"Artista","supported_features":16433}}
+            """);
+        if (MainWindow.ReadBoseTrack(paused.RootElement) is not { Paused: true, Artist: "Artista", Features: 16433 })
+            throw new InvalidOperationException("Metadati o stato Bose non riconosciuti.");
+        using var tv = System.Text.Json.JsonDocument.Parse("""
+            {"state":"playing","attributes":{"media_title":"TV","media_content_type":"video"}}
+            """);
+        if (MainWindow.ReadBoseTrack(tv.RootElement) is not null)
+            throw new InvalidOperationException("Il player musicale è comparso durante la TV.");
     }
 
     private static void CheckImage(int width, int height, ushort orientation, string extension,

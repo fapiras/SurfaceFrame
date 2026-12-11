@@ -47,6 +47,7 @@ public partial class SettingsWindow : Window
         ShowPhotoDate.IsChecked = settings.ShowPhotoDate;
         ShowClockOnPhotos.IsChecked = settings.ClockVisible;
         ShowWeatherOnPhotos.IsChecked = settings.WeatherVisible;
+        ShowBosePlayer.IsChecked = settings.ShowBosePlayer;
         WeatherEntity.Text = settings.WeatherEntity;
         savedWeatherToken = settings.WeatherTokenProtected;
         savedWeatherOrigin = settings.DashboardUri?.GetLeftPart(UriPartial.Authority);
@@ -202,6 +203,7 @@ public partial class SettingsWindow : Window
                 ShowPhotoDate = ShowPhotoDate.IsChecked == true,
                 ShowClockOnPhotos = ShowClockOnPhotos.IsChecked == true,
                 ShowWeatherOnPhotos = ShowWeatherOnPhotos.IsChecked == true,
+                ShowBosePlayer = ShowBosePlayer.IsChecked == true,
                 WeatherEntity = WeatherEntity.Text.Trim(),
                 DisplayOffEnabled = DisplayOffEnabled.IsChecked == true,
                 DisplayOffTime = ReadTime(DisplayOffTime.Text),

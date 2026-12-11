@@ -316,6 +316,7 @@ public partial class MainWindow : Window
             (brightnessRequested || settings.BrightnessMode == DisplayBrightnessMode.Adaptive))
             _ = UpdateBrightnessAsync();
         UpdateNightMode();
+        UpdateBose(now);
         if (CommandMenu.Visibility == Visibility.Visible && now >= commandsUntil && !CommandMenu.IsMouseOver)
             CloseCommands();
         if (!refreshing && now >= catalogDue)
@@ -952,6 +953,7 @@ public partial class MainWindow : Window
         tray.Dispose();
         displaySchedule.Dispose();
         weatherClient.Dispose();
+        boseClient.Dispose();
         graphClient.Dispose();
         mediaClient.Dispose();
         base.OnClosed(e);

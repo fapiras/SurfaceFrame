@@ -183,7 +183,7 @@
                         <TextBlock Style="{StaticResource FieldLabel}" Text="Meteo sulla cornice" />
                         <TextBlock Style="{StaticResource Help}" Text="Usa un token di accesso a lunga durata dal tuo profilo Home Assistant. Puoi lasciare vuota l’entità se Home Assistant ne ha una sola." Margin="0,0,0,8" />
                         <TextBox x:Name="WeatherEntity" AutomationProperties.Name="Entità meteo, ad esempio weather.casa" />
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="Token meteo di Home Assistant" />
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Token Home Assistant per meteo e Bose" />
                         <PasswordBox x:Name="WeatherToken" AutomationProperties.Name="Token meteo di Home Assistant"
                                      Padding="8" MinHeight="38" Background="{StaticResource Canvas}" Foreground="{StaticResource Text}" />
                         <CheckBox x:Name="RemoveWeatherToken" Content="Rimuovi il token salvato" />
@@ -203,6 +203,7 @@
                         <CheckBox x:Name="ShowPhotoDate" Content="Mostra la data della foto, quando disponibile" />
                         <CheckBox x:Name="ShowClockOnPhotos" Content="Mostra orario sulle foto" />
                         <CheckBox x:Name="ShowWeatherOnPhotos" Content="Mostra meteo sulle foto" />
+                        <CheckBox x:Name="ShowBosePlayer" Content="Mostra il player Bose durante la riproduzione" />
                         <TextBlock Style="{StaticResource FieldLabel}" Text="Luminosità del display" />
                         <ComboBox x:Name="BrightnessModeSelect" Width="240" MinHeight="38" HorizontalAlignment="Left"
                                   SelectionChanged="BrightnessMode_Changed" AutomationProperties.Name="Modalità luminosità">
