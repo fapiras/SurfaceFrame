@@ -32,6 +32,29 @@ internal static class Program
                 using var output = File.Create(Path.Combine(folder, $"settings-{i}.png"));
                 encoder.Save(output);
             }
+            main.SurfaceRoot.Children.Remove(main.SpotifyPanel);
+            var sample = new System.Windows.Controls.Grid {
+                Background = new System.Windows.Media.LinearGradientBrush(System.Windows.Media.Colors.SteelBlue, System.Windows.Media.Colors.SandyBrown, 30) };
+            sample.Children.Add(main.SpotifyPanel);
+            main.SpotifyPanel.Visibility = System.Windows.Visibility.Visible;
+            main.SpotifyPanel.Margin = new System.Windows.Thickness(24);
+            main.SpotifyTitle.Text = "Luce sulle dune";
+            main.SpotifyDetails.Text = "Artista di esempio";
+            main.SpotifyCover.Source = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/SurfaceFrame;component/Assets/SurfaceFrame.ico"));
+            main.SpotifyCover.Visibility = System.Windows.Visibility.Visible;
+            main.SpotifyProgress.Value = .42;
+            main.SetMusicModes(false, "off");
+            if (Equals(main.SpotifyShuffle.Tag,"on") || Equals(main.SpotifyRepeat.Tag,"on")) throw new Exception();
+            main.SetMusicModes(true, "context");
+            if (!Equals(main.SpotifyShuffle.Tag,"on") || !Equals(main.SpotifyRepeat.Tag,"on")) throw new Exception();
+            sample.Measure(new System.Windows.Size(436,260));
+            sample.Arrange(new System.Windows.Rect(0,0,436,260));
+            sample.UpdateLayout();
+            var preview = new System.Windows.Media.Imaging.RenderTargetBitmap(872,520,192,192,System.Windows.Media.PixelFormats.Pbgra32);
+            preview.Render(sample);
+            var png = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(preview));
+            using (var stream = File.Create(Path.Combine(folder, "spotify.png"))) png.Save(stream);
             dialog.Close();
             main.Close();
             return 0;

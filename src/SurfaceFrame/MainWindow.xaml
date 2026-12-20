@@ -54,29 +54,69 @@
             <TextBlock x:Name="PhotoInfo" Foreground="{StaticResource Text}" TextTrimming="CharacterEllipsis" />
         </Border>
         <Border x:Name="SpotifyPanel" Visibility="Collapsed" HorizontalAlignment="Left"
-                VerticalAlignment="Bottom" Margin="36,20,20,65" Padding="16" Width="450"
-                Background="#D91A232C" CornerRadius="16">
+                VerticalAlignment="Bottom" Margin="32,16,16,68" Padding="21,18,21,14" Width="388"
+                CornerRadius="24" BorderThickness="1" BorderBrush="#50FFFFFF">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#BA153938" Offset="0"/>
+                    <GradientStop Color="#AC101B27" Offset=".62"/>
+                    <GradientStop Color="#97151324" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+            <Border.Resources>
+                <Style x:Key="MusicKey" TargetType="Button">
+                    <Setter Property="Width" Value="50"/>
+                    <Setter Property="Height" Value="50"/>
+                    <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+                    <Setter Property="FontSize" Value="21"/>
+                    <Setter Property="Cursor" Value="Hand"/>
+                    <Setter Property="Background" Value="Transparent"/>
+                    <Setter Property="Foreground" Value="White"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="Button">
+                                <Border Background="{TemplateBinding Background}" CornerRadius="28">
+                                    <Grid>
+                                        <Ellipse x:Name="Glow" Fill="#00FFFFFF"/>
+                                        <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                        <Ellipse x:Name="Dot" Fill="#75F6B5" Width="5" Height="5" Margin="0,0,0,4" VerticalAlignment="Bottom" Visibility="Collapsed"/>
+                                    </Grid>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="Tag" Value="on">
+                                        <Setter Property="Foreground" Value="#75F6B5"/>
+                                        <Setter TargetName="Dot" Property="Visibility" Value="Visible"/>
+                                    </Trigger>
+                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Glow" Property="Fill" Value="#22FFFFFF"/></Trigger>
+                                    <Trigger Property="IsPressed" Value="True"><Setter TargetName="Glow" Property="Fill" Value="#55FFFFFF"/></Trigger>
+                                    <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".48"/></Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </Border.Resources>
             <StackPanel>
-                <TextBlock Text="Spotify" Foreground="#69ED99" FontWeight="SemiBold" Margin="0,0,0,6" />
                 <DockPanel>
-                    <Image x:Name="SpotifyCover" DockPanel.Dock="Left" Width="54" Height="54"
-                           Stretch="Uniform" Margin="0,0,12,0" Visibility="Collapsed" />
+                    <Image x:Name="SpotifyCover" Width="82" Height="82" Stretch="Uniform" Margin="0,0,16,0" Visibility="Collapsed"/>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock x:Name="SpotifyTitle" Foreground="White" FontSize="26"
-                                   FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                        <TextBlock x:Name="SpotifyDetails" Foreground="#DDFFFFFF" FontSize="17"
-                                   TextTrimming="CharacterEllipsis" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <Path Fill="#75F6B5" Data="M0,6h3v7h-3z M5,0h3v13h-3z M10,4h3v9h-3z M15,8h3v5h-3z" VerticalAlignment="Center"/>
+                            <TextBlock Text="Spotify" Margin="8,0,0,0" Foreground="#75F6B5" FontSize="14" FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <TextBlock x:Name="SpotifyTitle" Foreground="White" FontSize="23" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="SpotifyDetails" Foreground="#E6FFFFFF" FontSize="16" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
                 </DockPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                    <Button x:Name="SpotifyPrevious" Style="{StaticResource Action}" Content="⏮"
-                            AutomationProperties.Name="Brano precedente" Click="SpotifyPrevious_Click" MinWidth="52" />
-                    <Button x:Name="SpotifyToggle" Style="{StaticResource Action}" Content="⏸"
-                            Click="SpotifyToggle_Click" MinWidth="52" Margin="8,0" />
-                    <Button x:Name="SpotifyNext" Style="{StaticResource Action}" Content="⏭"
-                            AutomationProperties.Name="Brano successivo" Click="SpotifyNext_Click" MinWidth="52" />
-                </StackPanel>
-                <TextBlock x:Name="SpotifyCommandStatus" Foreground="#DDFFFFFF" TextWrapping="Wrap" />
+                <ProgressBar x:Name="SpotifyProgress" Height="3" Margin="0,16,0,10" Maximum="1" Background="#38FFFFFF" Foreground="#75F6B5" BorderThickness="0"/>
+                <UniformGrid Rows="1" Columns="5">
+                    <Button x:Name="SpotifyShuffle" Style="{StaticResource MusicKey}" Content="&#xE8B1;" Click="SpotifyShuffle_Click" AutomationProperties.Name="Casuale" ToolTip="Casuale"/>
+                    <Button x:Name="SpotifyPrevious" Style="{StaticResource MusicKey}" Content="&#xE892;" Click="SpotifyPrevious_Click" AutomationProperties.Name="Brano precedente" ToolTip="Brano precedente"/>
+                    <Button x:Name="SpotifyToggle" Style="{StaticResource MusicKey}" Content="&#xE769;" Click="SpotifyToggle_Click" AutomationProperties.Name="Pausa" ToolTip="Pausa" Background="#F4FFFFFF" Foreground="#102523" Width="54" Height="54"/>
+                    <Button x:Name="SpotifyNext" Style="{StaticResource MusicKey}" Content="&#xE893;" Click="SpotifyNext_Click" AutomationProperties.Name="Brano successivo" ToolTip="Brano successivo"/>
+                    <Button x:Name="SpotifyRepeat" Style="{StaticResource MusicKey}" Content="&#xE8EE;" Click="SpotifyRepeat_Click" AutomationProperties.Name="Ripeti tutto" ToolTip="Ripeti tutto"/>
+                </UniformGrid>
+                <TextBlock x:Name="SpotifyCommandStatus" Foreground="White" TextWrapping="Wrap" FontSize="13" />
             </StackPanel>
         </Border>
         <Border x:Name="NightDim" Background="#99000000" IsHitTestVisible="False" Visibility="Collapsed" />

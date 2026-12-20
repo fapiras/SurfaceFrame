@@ -15,6 +15,10 @@ public partial class MainWindow
     private SpotifyClient? spotify;
     private DateTime spotifyDue, pausedUntil, spotifyBlockedUntil;
     private bool spotifyBusy, playing, spotifyLoaded;
+    private bool shuffleOn, repeatAll;
+    private readonly Queue<string> pendingMusicCommands = new();
+    private double progressMs, durationMs;
+    private long progressAt;
     private string? coverUrl;
     internal string SpotifyStatus { get; private set; } = "Spotify non collegato.";
     private string SpotifyPath => Path.Combine(storage.Root, "auth", "spotify.bin");
@@ -92,6 +96,7 @@ public partial class MainWindow
 
     internal void DisconnectSpotify()
     {
+        pendingMusicCommands.Clear();
         spotifyLifetime.Cancel();
         spotifyLifetime = new();
         spotify = null;
@@ -111,6 +116,8 @@ public partial class MainWindow
         bool visible = settings.ShowSpotifyPlayer && mode == Mode.Frame && current is not null &&
             NightBlack.Visibility != Visibility.Visible;
         SpotifyPanel.Visibility = visible && (playing || now < pausedUntil) ? Visibility.Visible : Visibility.Collapsed;
+        if (visible && playing && durationMs > 0)
+            SpotifyProgress.Value = Math.Clamp((progressMs + Environment.TickCount64 - progressAt) / durationMs, 0, 1);
         if (!settings.ShowSpotifyPlayer || (!visible && settingsWindow is null) || spotifyBusy ||
             now < spotifyDue || string.IsNullOrEmpty(settings.SpotifyClientId)) return;
         if (!spotifyLoaded || spotify is not null) _ = SpotifyWorkAsync(null);
@@ -125,7 +132,12 @@ public partial class MainWindow
 
     private async Task SpotifyWorkAsync(string? command)
     {
-        if (spotifyBusy || DateTime.UtcNow < spotifyBlockedUntil) return;
+        if (DateTime.UtcNow < spotifyBlockedUntil) return;
+        if (spotifyBusy)
+        {
+            if (command != null && pendingMusicCommands.Count < 4) pendingMusicCommands.Enqueue(command);
+            return;
+        }
         spotifyBusy = true;
         var cancel = spotifyLifetime.Token;
         int delay = 8;
@@ -148,6 +160,9 @@ public partial class MainWindow
             {
                 switch (command)
                 {
+                    case "shuffle": await player.SetShuffle(new PlayerShuffleRequest(!shuffleOn), cancel); break;
+                    case "repeat": await player.SetRepeat(new PlayerSetRepeatRequest(repeatAll ?
+                        PlayerSetRepeatRequest.State.Off : PlayerSetRepeatRequest.State.Context), cancel); break;
                     case "previous": await player.SkipPrevious(cancel); break;
                     case "next": await player.SkipNext(cancel); break;
                     case "pause": await player.PausePlayback(cancel); break;
@@ -173,9 +188,15 @@ public partial class MainWindow
             SpotifyStatus = "Collegato · " + track.Name;
             SpotifyTitle.Text = track.Name;
             SpotifyDetails.Text = string.Join(", ", track.Artists.Select(a => a.Name));
-            SpotifyToggle.Content = playing ? "⏸" : "▶";
+            progressMs = playbackState!.ProgressMs;
+            durationMs = track.DurationMs;
+            progressAt = Environment.TickCount64;
+            SpotifyProgress.Value = durationMs > 0 ? Math.Clamp(progressMs / durationMs, 0, 1) : 0;
+            SetMusicModes(playbackState.ShuffleState, playbackState.RepeatState);
+            SpotifyToggle.Content = playing ? "\uE769" : "\uE768";
+            SpotifyToggle.ToolTip = playing ? "Pausa" : "Riprendi";
             AutomationProperties.SetName(SpotifyToggle, playing ? "Pausa" : "Riprendi");
-            var url = track.Album?.Images?.OrderBy(i => i.Width).FirstOrDefault()?.Url;
+            var url = track.Album?.Images?.OrderBy(i => Math.Abs(i.Width - 200)).FirstOrDefault()?.Url;
             if (url != coverUrl)
             {
                 coverUrl = url;
@@ -185,7 +206,7 @@ public partial class MainWindow
                 {
                     var image = new BitmapImage();
                     image.BeginInit();
-                    image.DecodePixelWidth = 108;
+                    image.DecodePixelWidth = 180;
                     image.UriSource = uri;
                     image.EndInit();
                     SpotifyCover.Source = image;
@@ -206,6 +227,7 @@ public partial class MainWindow
             if (error is APITooManyRequestsException rate)
             {
                 delay = Math.Max(30, (int)Math.Ceiling(rate.RetryAfter.TotalSeconds));
+                pendingMusicCommands.Clear();
                 spotifyBlockedUntil = DateTime.UtcNow.AddSeconds(delay);
             }
             if (command != null) SpotifyCommandStatus.Text = SpotifyStatus;
@@ -216,9 +238,26 @@ public partial class MainWindow
         {
             if (!cancel.IsCancellationRequested) spotifyDue = DateTime.UtcNow.AddSeconds(delay);
             spotifyBusy = false;
+            if (!cancel.IsCancellationRequested && pendingMusicCommands.TryDequeue(out var pending))
+                _ = SpotifyWorkAsync(pending);
         }
     }
 
+    internal void SetMusicModes(bool shuffled, string? repeat)
+    {
+        shuffleOn = shuffled;
+        repeatAll = repeat == "context";
+        SpotifyShuffle.Tag = shuffled ? "on" : "off";
+        SpotifyRepeat.Tag = repeatAll ? "on" : "off";
+        SpotifyRepeat.Content = repeat == "track" ? "\uE8ED" : "\uE8EE";
+        SpotifyShuffle.ToolTip = shuffled ? "Disattiva casuale" : "Attiva casuale";
+        SpotifyRepeat.ToolTip = repeatAll ? "Disattiva ripeti tutto" : "Attiva ripeti tutto";
+        AutomationProperties.SetName(SpotifyShuffle, (string)SpotifyShuffle.ToolTip);
+        AutomationProperties.SetName(SpotifyRepeat, (string)SpotifyRepeat.ToolTip);
+    }
+
+    private async void SpotifyShuffle_Click(object sender, RoutedEventArgs args) => await SpotifyWorkAsync("shuffle");
+    private async void SpotifyRepeat_Click(object sender, RoutedEventArgs args) => await SpotifyWorkAsync("repeat");
     private async void SpotifyPrevious_Click(object sender, RoutedEventArgs args) => await SpotifyWorkAsync("previous");
     private async void SpotifyNext_Click(object sender, RoutedEventArgs args) => await SpotifyWorkAsync("next");
     private async void SpotifyToggle_Click(object sender, RoutedEventArgs args) => await SpotifyWorkAsync(playing ? "pause" : "play");

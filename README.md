@@ -1,4 +1,8 @@
-# Surface Frame 1.6.0
+# Surface Frame 1.6.1
+
+## Novità della 1.6.1
+
+Lettore Spotify semitrasparente con barra di avanzamento, copertina più grande e comandi touch. Casuale e Ripeti tutto agiscono solo su Spotify. Il punto verde indica lo stato restituito dal servizio. I tocchi durante la lettura dello stato vengono accodati.
 
 ## Novità della 1.6.0
 
