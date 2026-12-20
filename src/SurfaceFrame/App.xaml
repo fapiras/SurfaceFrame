@@ -2,22 +2,22 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Application.Resources>
-        <SolidColorBrush x:Key="Canvas" Color="#101722" />
-        <SolidColorBrush x:Key="Panel" Color="#1B2636" />
-        <SolidColorBrush x:Key="Outline" Color="#435672" />
-        <SolidColorBrush x:Key="Accent" Color="#ADBFFF" />
+        <SolidColorBrush x:Key="Canvas" Color="#101922" />
+        <SolidColorBrush x:Key="Panel" Color="#1B2A34" />
+        <SolidColorBrush x:Key="Outline" Color="#45636B" />
+        <SolidColorBrush x:Key="Accent" Color="#83D7C8" />
         <Style x:Key="FloatingPanel" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource Panel}" />
             <Setter Property="BorderBrush" Value="{StaticResource Outline}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="13" />
+            <Setter Property="CornerRadius" Value="4" />
         </Style>
         <SolidColorBrush x:Key="Text" Color="#F0F5F7" />
         <SolidColorBrush x:Key="Muted" Color="#BAC9D0" />
         <Style x:Key="Action" TargetType="Button">
             <Setter Property="FontSize" Value="15" />
             <Setter Property="Foreground" Value="{StaticResource Text}" />
-            <Setter Property="Background" Value="#273650" />
+            <Setter Property="Background" Value="#29444C" />
             <Setter Property="MinHeight" Value="44" />
             <Setter Property="Padding" Value="14,7" />
             <Setter Property="Cursor" Value="Hand" />
@@ -25,16 +25,16 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Surface" Background="{TemplateBinding Background}"
-                                BorderBrush="Transparent" BorderThickness="1" CornerRadius="8"
+                                BorderBrush="Transparent" BorderThickness="1" CornerRadius="3"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Surface" Property="Background" Value="#374D70" />
+                                <Setter TargetName="Surface" Property="Background" Value="#37616A" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Surface" Property="Background" Value="#48638D" />
+                                <Setter TargetName="Surface" Property="Background" Value="#4A7980" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource Accent}" />

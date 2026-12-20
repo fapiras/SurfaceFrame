@@ -11,6 +11,31 @@ internal static class Program
     [STAThread]
     private static int Main()
     {
+        if (Environment.GetEnvironmentVariable("SURFACEFRAME_PREVIEW") is { Length: > 0 } folder)
+        {
+            var app = new App();
+            app.InitializeComponent();
+            var main = new MainWindow(new LocalStorage(folder));
+            var dialog = new SettingsWindow(main, new FrameSettings());
+            Directory.CreateDirectory(folder);
+            for (int i = 0; i < dialog.Sections.Items.Count; i++)
+            {
+                dialog.Sections.SelectedIndex = i;
+                var grid = (System.Windows.Controls.Grid)dialog.Content;
+                grid.Measure(new System.Windows.Size(920, 660));
+                grid.Arrange(new System.Windows.Rect(0,0,920,660));
+                grid.UpdateLayout();
+                var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap(920,660,96,96,System.Windows.Media.PixelFormats.Pbgra32);
+                bmp.Render(grid);
+                var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
+                using var output = File.Create(Path.Combine(folder, $"settings-{i}.png"));
+                encoder.Save(output);
+            }
+            dialog.Close();
+            main.Close();
+            return 0;
+        }
         CoreChecks.RunAsync().GetAwaiter().GetResult();
         CheckUpdates();
         CheckOneDriveOptions();
@@ -18,7 +43,17 @@ internal static class Program
         CheckNightSchedule();
         CheckDisplayOffSchedule();
         CheckWeather();
-        CheckBoseTrack();
+        CheckContrast();
+        CheckSpotifyCallback().GetAwaiter().GetResult();
+        var now = DateTime.UtcNow;
+        var grace = DateTime.MinValue;
+        if (MainWindow.ShowTrack(false, false, true, now, ref grace) ||
+            !MainWindow.ShowTrack(true, false, true, now, ref grace) ||
+            !MainWindow.ShowTrack(false, true, true, now, ref grace) ||
+            MainWindow.ShowTrack(false, false, true, now.AddSeconds(16), ref grace) ||
+            MainWindow.ShowTrack(true, true, false, now, ref grace))
+            throw new InvalidOperationException("Visibilità player Spotify");
+        Console.WriteLine("OK: Spotify, riproduzione, pausa, scomparsa e assenza brano.");
         Console.WriteLine("OK: oscuramento e ripristino giornalieri e meteo Home Assistant.");
         CheckAdaptiveBrightness();
         CheckOfflinePhoto();
@@ -217,24 +252,44 @@ internal static class Program
             throw new InvalidOperationException("Interpretazione della risposta meteo errata.");
     }
 
-    private static void CheckBoseTrack()
+    private static async Task CheckSpotifyCallback()
     {
-        using var paused = System.Text.Json.JsonDocument.Parse("""
-            {"state":"paused","attributes":{"media_title":"Brano","media_artist":"Artista","supported_features":16433}}
-            """);
-        if (MainWindow.ReadBoseTrack(paused.RootElement) is not { Paused: true, Artist: "Artista", Features: 16433 })
-            throw new InvalidOperationException("Metadati o stato Bose non riconosciuti.");
-        using var withoutTitle = System.Text.Json.JsonDocument.Parse("""
-            {"state":"playing","attributes":{"supported_features":33}}
-            """);
-        if (MainWindow.ReadBoseTrack(withoutTitle.RootElement) is not { Title: "Bose · Brano senza titolo", Features: 33 })
-            throw new InvalidOperationException("La Bose in riproduzione senza titolo deve mostrare i comandi.");
+        var callback = new Uri("http://127.0.0.1:55431/callback");
+        using var server = new SpotifyAPI.Web.Auth.EmbedIOAuthServer(callback, callback.Port);
+        var received = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        server.AuthorizationCodeReceived += (_, response) =>
+        {
+            received.TrySetResult(response.State == "test" && response.Code == "example");
+            return Task.CompletedTask;
+        };
+        await server.Start();
+        try
+        {
+            using var http = new HttpClient(new HttpClientHandler { UseProxy = false });
+            using var result = await http.GetAsync(callback + "?state=test&code=example");
+            result.EnsureSuccessStatusCode();
+            // The embedded browser page forwards the query to the library via POST.
+            using var response = await http.PostAsync("http://127.0.0.1:55431/?request_type=code&state=test&code=example", new StringContent(""));
+            response.EnsureSuccessStatusCode();
+            if (!await received.Task.WaitAsync(TimeSpan.FromSeconds(4)))
+                throw new InvalidOperationException("Callback Spotify");
+            Console.WriteLine("OK: callback Spotify locale simulata.");
+        }
+        finally { await server.Stop(); }
+    }
 
-        using var tv = System.Text.Json.JsonDocument.Parse("""
-            {"state":"playing","attributes":{"media_title":"TV","media_content_type":"video"}}
-            """);
-        if (MainWindow.ReadBoseTrack(tv.RootElement) is not null)
-            throw new InvalidOperationException("Il player musicale è comparso durante la TV.");
+    private static void CheckContrast()
+    {
+        var data = new byte[100 * 100 * 4];
+        Array.Fill(data, (byte)255, 0, data.Length / 2);
+        var photo = System.Windows.Media.Imaging.BitmapSource.Create(100, 100, 96, 96,
+            System.Windows.Media.PixelFormats.Pbgra32, null, data, 400);
+        if (!OverlayContrast.UseBlack(photo, new(100,100), new(0,0,60,30), true) ||
+            OverlayContrast.UseBlack(photo, new(100,100), new(0,60,60,30), true) ||
+            OverlayContrast.UseBlack(photo, new(200,100), new(0,0,40,30), false) ||
+            !OverlayContrast.UseBlack(photo, new(200,100), new(0,0,40,30), true))
+            throw new InvalidOperationException("Contrasto errato");
+        Console.WriteLine("OK: contrasto locale, ritaglio e bande nere.");
     }
 
     private static void CheckImage(int width, int height, ushort orientation, string extension,

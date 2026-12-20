@@ -9,13 +9,16 @@
     <Nullable>enable</Nullable>
     <ApplicationManifest>SurfaceFrame.manifest</ApplicationManifest>
     <AssemblyName>SurfaceFrame</AssemblyName>
-    <Version>1.5.1</Version>
+    <Version>1.6.0</Version>
+    <ApplicationIcon>Assets\SurfaceFrame.ico</ApplicationIcon>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
   <ItemGroup>
+    <Resource Include="Assets/SurfaceFrame.ico" />
     <InternalsVisibleTo Include="SurfaceFrame.Checks" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3912.50" />
     <PackageReference Include="Microsoft.Identity.Client.Extensions.Msal" Version="4.92.0" />
     <PackageReference Include="SkiaSharp" Version="3.119.2" />
+    <PackageReference Include="SpotifyAPI.Web.Auth" Version="7.4.2" />
   </ItemGroup>
 </Project>

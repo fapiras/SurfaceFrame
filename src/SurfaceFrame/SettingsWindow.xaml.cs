@@ -47,8 +47,8 @@ public partial class SettingsWindow : Window
         ShowPhotoDate.IsChecked = settings.ShowPhotoDate;
         ShowClockOnPhotos.IsChecked = settings.ClockVisible;
         ShowWeatherOnPhotos.IsChecked = settings.WeatherVisible;
-        ShowBosePlayer.IsChecked = settings.ShowBosePlayer;
-        BoseEntity.Text = settings.BoseEntity;
+        ShowSpotifyPlayer.IsChecked = settings.ShowSpotifyPlayer;
+        SpotifyClientId.Text = settings.SpotifyClientId;
         WeatherEntity.Text = settings.WeatherEntity;
         savedWeatherToken = settings.WeatherTokenProtected;
         savedWeatherOrigin = settings.DashboardUri?.GetLeftPart(UriPartial.Authority);
@@ -82,7 +82,7 @@ public partial class SettingsWindow : Window
         BrightnessStatusText.Text = frame.BrightnessStatus;
         DashboardStatusText.Text = frame.DashboardStatus;
         WeatherStatusText.Text = frame.WeatherStatus;
-        BoseStatusText.Text = frame.BoseStatus;
+        SpotifyStatusText.Text = frame.SpotifyStatus;
         RemoveWeatherToken.IsEnabled = savedWeatherToken.Length > 0;
         DiagnosticText.Text = string.Join(Environment.NewLine,
             new[] { frame.StartupError, frame.OneDriveStatus, frame.DashboardStatus, frame.PhotoError }
@@ -205,8 +205,8 @@ public partial class SettingsWindow : Window
                 ShowPhotoDate = ShowPhotoDate.IsChecked == true,
                 ShowClockOnPhotos = ShowClockOnPhotos.IsChecked == true,
                 ShowWeatherOnPhotos = ShowWeatherOnPhotos.IsChecked == true,
-                ShowBosePlayer = ShowBosePlayer.IsChecked == true,
-                BoseEntity = string.IsNullOrWhiteSpace(BoseEntity.Text) ? FrameSettings.DefaultBoseEntity : BoseEntity.Text.Trim(),
+                ShowSpotifyPlayer = ShowSpotifyPlayer.IsChecked == true,
+                SpotifyClientId = SpotifyClientId.Text.Trim(),
                 WeatherEntity = WeatherEntity.Text.Trim(),
                 DisplayOffEnabled = DisplayOffEnabled.IsChecked == true,
                 DisplayOffTime = ReadTime(DisplayOffTime.Text),
@@ -254,10 +254,18 @@ public partial class SettingsWindow : Window
         }
     }
 
-    private void VerifyBose_Click(object sender, RoutedEventArgs args)
+    private async void ConnectSpotify_Click(object sender, RoutedEventArgs args)
     {
-        if (SaveForm())
-            UpdateStatus();
+        if (!SaveForm()) return;
+        ConnectSpotify.IsEnabled = false;
+        try { await frame.ConnectSpotifyAsync(); }
+        finally { ConnectSpotify.IsEnabled = true; UpdateStatus(); }
+    }
+
+    private void DisconnectSpotify_Click(object sender, RoutedEventArgs args)
+    {
+        frame.DisconnectSpotify();
+        UpdateStatus();
     }
 
     private void VerifyWeather_Click(object sender, RoutedEventArgs args)

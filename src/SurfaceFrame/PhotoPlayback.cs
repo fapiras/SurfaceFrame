@@ -15,7 +15,8 @@ internal sealed class PhotoPlayback(LocalStorage storage, MicrosoftSignIn signIn
     private readonly Dictionary<Guid, IReadOnlyList<PhotoItem>> sourcePhotos = [];
     private readonly Dictionary<Guid, string> sourceMessages = [];
     private readonly Dictionary<string, double> verifiedRatios = new(StringComparer.Ordinal);
-    private readonly PhotoRotation rotation = new();
+    private readonly PhotoRotation rotation = new(Path.Combine(storage.Root, "recent-photos.txt"));
+    internal void RecordShown(PhotoItem item) => rotation.RecordShown(item.Key);
     private IReadOnlyList<PhotoItem> catalog = [];
     private HashSet<string> revisions = new(StringComparer.Ordinal);
     internal DateTimeOffset? RetryAt { get; private set; }
@@ -246,7 +247,7 @@ internal sealed class PhotoPlayback(LocalStorage storage, MicrosoftSignIn signIn
         revisions = catalog.Select(item => item.CacheKey).ToHashSet(StringComparer.Ordinal);
         foreach (string obsolete in verifiedRatios.Keys.Where(key => !revisions.Contains(key)).ToArray())
             verifiedRatios.Remove(obsolete);
-        rotation.Update(catalog, shuffle);
+        rotation.Update(catalog.Where(item => !verifiedRatios.TryGetValue(item.CacheKey, out var r) || r > 0).ToArray(), shuffle);
     }
 
     internal static string Describe(Exception error) => error switch
@@ -287,7 +288,9 @@ internal static class PhotoDecoder
             throw new InvalidDataException("Foto oltre 60 megapixel dopo il tentativo di usare un’anteprima.");
 
         int targetEdge = Math.Clamp((int)Math.Ceiling(Math.Max(screenWidth, screenHeight * ratio)), 1, 4096);
-        float scale = Math.Min(1f, (float)targetEdge / Math.Max(width, height));
+        // Limit retained Pbgra32 frames to about 20 MiB, even for panoramic photos.
+        float scale = Math.Min(MathF.Sqrt(5_242_880f / ((long)width * height)),
+            Math.Min(1f, (float)targetEdge / Math.Max(width, height)));
         var sampled = codec.GetScaledDimensions(scale);
         var decodeInfo = new SKImageInfo(sampled.Width, sampled.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
         using var image = new SKBitmap(decodeInfo);
@@ -297,6 +300,8 @@ internal static class PhotoDecoder
 
         int w = Math.Max(1, (int)Math.Round(info.Width * scale));
         int h = Math.Max(1, (int)Math.Round(info.Height * scale));
+        if (orientation == SKEncodedOrigin.TopLeft && image.Width == w && image.Height == h)
+            return FreezeFrame(image, ratio);
         using var rotated = new SKBitmap(swap ? h : w, swap ? w : h, SKColorType.Bgra8888, SKAlphaType.Premul);
         using var canvas = new SKCanvas(rotated);
         canvas.Clear(SKColors.Transparent);
@@ -314,6 +319,11 @@ internal static class PhotoDecoder
         using var source = SKImage.FromBitmap(image);
         canvas.DrawImage(source, new SKRect(0, 0, w, h), new SKSamplingOptions(SKFilterMode.Linear));
         canvas.Flush();
+        return FreezeFrame(rotated, ratio);
+    }
+
+    private static DecodedPhoto FreezeFrame(SKBitmap rotated, double ratio)
+    {
         var result = BitmapSource.Create(rotated.Width, rotated.Height, 96, 96, MediaPixelFormats.Pbgra32,
             null, rotated.GetPixels(), checked(rotated.RowBytes * rotated.Height), rotated.RowBytes);
         result.Freeze();

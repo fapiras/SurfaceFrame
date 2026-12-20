@@ -1,4 +1,15 @@
-# Surface Frame
+# Surface Frame 1.6.0
+
+## Novità della 1.6.0
+
+- **Interfaccia** — Icona pixel art incorporata, menu e schede touch con indicatore della sezione attiva. F2 apre le impostazioni.
+- **Musica** — Il lettore Bose è stato rimosso. Per visualizzare il brano in ascolto e controllare Spotify dal Surface segui la [guida Spotify](docs/Spotify.md). Il token Home Assistant serve al meteo.
+- **Leggibilità** — La cornice campiona separatamente le zone dietro orario e meteo. Sceglie bianco o nero con ombra inversa tenendo conto di ritaglio, trasparenze e bande nere.
+- **Rotazione** — La coda casuale evita duplicati per chiave OneDrive nel ciclo e rinvia le foto recenti quando ci sono alternative. Conserva fino a 128 impronte delle chiavi in `recent-photos.txt` nel profilo locale. La finestra è un terzo del catalogo, minimo una foto, massimo 128. Al riavvio si rimescola la coda mantenendo la memoria recente. Copie dello stesso scatto con ID diversi restano distinte. I filtri, la disponibilità delle cartelle e l’uso della cache possono ridurre il numero effettivo di scatti. Anche la cache offline rispetta la selezione casuale.
+- **OneDrive** — Un errore parziale non dà più precedenza alla cache se ci sono candidati online. Dopo un errore di rete il catalogo viene ricontrollato normalmente entro 45 secondi, salvo indicazioni del servizio.
+- **Risorse** — La dashboard WebView2 viene rilasciata al rientro e ricaricata alla riapertura. Il profilo conserva la sessione, mentre lo stato transitorio della pagina può andare perso. Precaricamento negli ultimi 10 secondi, pausa delle nuove rotazioni a schermo nero, riuso dei JPEG già presenti in cache e limite di circa 20 MiB per bitmap decodificata finale online. I buffer temporanei possono superarlo. Evitata la seconda bitmap quando non occorrono trasformazioni.
+
+## Guida operativa
 
 Cornice fotografica Windows x64 per Surface Pro 6. La presentazione legge le immagini da OneDrive personale. Un tocco apre la dashboard Home Assistant in WebView2. Il menu **Comandi**, in basso a destra, permette di aprire il desktop, cambiare modalità o gestire la presentazione.
 
@@ -75,7 +86,7 @@ Con questa opzione attiva, l’app chiede a Windows di mantenere il sistema e il
 - **Aggiornamento** — Chiudi Surface Frame dal menu di notifica e sostituisci l’intera cartella dell’applicazione. Se cambi percorso, disattiva e riattiva l’avvio automatico in Impostazioni.
 - **Rimozione** — Disattiva l’avvio automatico, chiudi Surface Frame e rimuovi la cartella dell’app. Il profilo locale rimane disponibile per una reinstallazione. Rimuovilo separatamente se vuoi cancellare configurazione e sessioni.
 
-## Verifiche
+## Verifiche storiche della guida originale
 
 | Verifica | Esito |
 | --- | --- |

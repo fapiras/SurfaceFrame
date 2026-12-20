@@ -44,7 +44,17 @@ internal sealed class Dashboard(Grid host, LocalStorage storage) : IDisposable
     internal void SetActive(bool visible)
     {
         active = visible;
+        if (!visible && view is not null && !busy)
+            ReleaseHiddenView();
         Changed?.Invoke();
+    }
+
+    private void ReleaseHiddenView()
+    {
+        ResetView();
+        pendingNavigation = target is not null;
+        retryAt = DateTime.MinValue;
+        Status = "Dashboard in attesa di apertura.";
     }
 
     internal void Configure(Uri? address)
@@ -137,6 +147,8 @@ internal sealed class Dashboard(Grid host, LocalStorage storage) : IDisposable
         finally
         {
             busy = false;
+            if (!disposed && !active && view is not null)
+                ReleaseHiddenView();
             if (pendingNavigation)
                 retryAt = DateTime.MinValue;
             if (!disposed && target is null && view is not null)

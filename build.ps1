@@ -8,6 +8,8 @@ $checks = 'tests/SurfaceFrame.Checks/SurfaceFrame.Checks.csproj'
 $output = Join-Path $PSScriptRoot 'artifacts/win-x64'
 $selfContained = if ($FrameworkDependent) { 'false' } else { 'true' }
 
+$localSdk = Join-Path $env:LOCALAPPDATA 'Microsoft/dotnet'
+if (Test-Path "$localSdk/sdk/10.*") { $env:PATH = "$localSdk;$env:PATH" }
 dotnet --version
 if ($LASTEXITCODE -ne 0) { throw 'Installa il kit di sviluppo Microsoft .NET 10 x64.' }
 

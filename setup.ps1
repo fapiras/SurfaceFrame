@@ -9,7 +9,7 @@ function Test-AppFiles($directory) {
 
 function Get-Dotnet($stage) {
     $command = Get-Command dotnet.exe -CommandType Application -ErrorAction SilentlyContinue
-    $executables = @($command.Source, (Join-Path $env:ProgramFiles 'dotnet\dotnet.exe'))
+    $executables = @((Join-Path $env:LOCALAPPDATA 'Microsoft/dotnet/dotnet.exe'), $command.Source, (Join-Path $env:ProgramFiles 'dotnet\dotnet.exe'))
     foreach ($exe in ($executables | Where-Object { $_ } | Select-Object -Unique)) {
         if ((Test-Path -LiteralPath $exe) -and ((& $exe --list-sdks) -match '^10\.0\.[0-9]+ \[')) { return $exe }
     }

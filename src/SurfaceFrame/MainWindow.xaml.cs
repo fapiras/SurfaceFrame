@@ -75,6 +75,10 @@ public partial class MainWindow : Window
     internal MainWindow(LocalStorage storage)
     {
         InitializeComponent();
+        PhotoLayer.SizeChanged += (_, _) => QueueContrast();
+        PhotoClockText.SizeChanged += (_, _) => QueueContrast();
+        PhotoWeatherText.SizeChanged += (_, _) => QueueContrast();
+        PhotoClockWeather.IsVisibleChanged += (_, _) => QueueContrast();
         this.storage = storage;
         Updates = new UpdateService(storage);
         settings = storage.Load();
@@ -97,7 +101,7 @@ public partial class MainWindow : Window
         menu.Items.Add("Chiudi Surface Frame", null, (_, _) => Close());
         tray = new Forms.NotifyIcon
         {
-            Icon = System.Drawing.SystemIcons.Application,
+            Icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!) ?? System.Drawing.SystemIcons.Application,
             Text = "Surface Frame",
             ContextMenuStrip = menu,
             Visible = true
@@ -316,9 +320,11 @@ public partial class MainWindow : Window
             (brightnessRequested || settings.BrightnessMode == DisplayBrightnessMode.Adaptive))
             _ = UpdateBrightnessAsync();
         UpdateNightMode();
-        UpdateBose(now);
+        UpdateSpotify(now);
         if (CommandMenu.Visibility == Visibility.Visible && now >= commandsUntil && !CommandMenu.IsMouseOver)
             CloseCommands();
+        if (NightBlack.Visibility == Visibility.Visible)
+            return;
         if (!refreshing && now >= catalogDue)
             _ = RefreshCatalogAsync();
 
@@ -338,6 +344,7 @@ public partial class MainWindow : Window
         if ((forwardPhoto ?? next) is not null && (current is null || showNextRequested || slideDue <= now))
             ShowNext(now);
         if (!fading && next is null && !preparing && preloadDue <= now &&
+            (current is null || showNextRequested || slideDue <= now.AddSeconds(10)) &&
             (useCachedPhotos || playback.HasCandidates(settings.PhotoRatioFilter)))
             _ = PreloadAsync();
     }
@@ -463,8 +470,8 @@ public partial class MainWindow : Window
             await playback.RefreshAsync(snapshot, token);
             if (token.IsCancellationRequested || closed)
                 return;
-            useCachedPhotos = playback.RefreshFailed;
-            if (!useCachedPhotos && snapshot.CachePhotos)
+            useCachedPhotos = playback.RefreshFailed && !playback.HasCandidates(snapshot.PhotoRatioFilter);
+            if (!playback.RefreshFailed && snapshot.CachePhotos)
             {
                 var revisions = playback.CatalogRevisions;
                 await Task.Run(() => photoCache.Prune(snapshot, revisions, token), token);
@@ -533,6 +540,8 @@ public partial class MainWindow : Window
                     or SignInRequiredException or Microsoft.Identity.Client.MsalException)
             {
                 useCachedPhotos = true;
+                var retry = (error as GraphRequestException)?.RetryAt?.UtcDateTime ?? DateTime.UtcNow.AddSeconds(45);
+                catalogDue = retry;
                 photoError = PhotoPlayback.Describe(error);
                 storage.Log("Lettura foto OneDrive", error);
                 result = await Task.Run(() => photoCache.Load(snapshot, currentItem, cachedPhotosSeen, token), token);
@@ -591,7 +600,9 @@ public partial class MainWindow : Window
     {
         BackPhoto.Source = FrontPhoto.Source;
         FrontPhoto.Source = photo.Bitmap;
+        QueueContrast();
         current = photo.Item;
+        if (settings.Shuffle) playback.RecordShown(photo.Item);
         showingCachedPhoto = photo.FromCache;
         UpdatePhotoInfo();
         UpdateCommands();
@@ -662,6 +673,8 @@ public partial class MainWindow : Window
             (updated.NightEnabled, updated.NightBlackScreen, updated.NightStart, updated.NightEnd);
 
         CancelWork();
+        if (previous.SpotifyClientId != updated.SpotifyClientId)
+            DisconnectSpotify();
         settings = updated;
         ConfigureWeather();
         if (previous.BrightnessMode != updated.BrightnessMode || previous.ManualBrightness != updated.ManualBrightness)
@@ -748,6 +761,7 @@ public partial class MainWindow : Window
 
     private void ApplyPhotoFit()
     {
+        QueueContrast();
         FrontPhoto.Stretch = BackPhoto.Stretch = settings.FillScreen ? Stretch.UniformToFill : Stretch.Uniform;
     }
 
@@ -953,7 +967,7 @@ public partial class MainWindow : Window
         tray.Dispose();
         displaySchedule.Dispose();
         weatherClient.Dispose();
-        boseClient.Dispose();
+        spotifyLifetime.Cancel();
         graphClient.Dispose();
         mediaClient.Dispose();
         base.OnClosed(e);

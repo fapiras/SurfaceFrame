@@ -28,6 +28,8 @@ $zip = Join-Path $release 'SurfaceFrame-win-x64.zip'
     (Join-Path $PSScriptRoot $zip), [IO.Compression.CompressionLevel]::Optimal, $false)
 Copy-Item -LiteralPath $compiled -Destination (Join-Path $setup 'app') -Recurse
 Copy-Item -LiteralPath 'Avvia-Surface-Frame.cmd', 'setup.ps1', 'README.md', 'settings.example.json' -Destination $setup
+New-Item -ItemType Directory -Force -Path (Join-Path $setup 'docs') | Out-Null
+Copy-Item -LiteralPath 'docs/Spotify.md' -Destination (Join-Path $setup 'docs')
 $setupPath = Join-Path $PSScriptRoot "$release/SurfaceFrame-Setup-win-x64.zip"
 [IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path -LiteralPath $setup).Path,
     $setupPath, [IO.Compression.CompressionLevel]::Optimal, $false)

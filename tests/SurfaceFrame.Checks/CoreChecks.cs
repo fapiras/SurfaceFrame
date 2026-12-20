@@ -1,3 +1,4 @@
+using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -47,6 +48,28 @@ public static class CoreChecks
                 rotation.Update(items, randomOrder: true);
             }
         }
+
+        var history = Path.GetTempFileName();
+        try
+        {
+            var recent = new Queue<string>();
+            for (int run = 0; run < 50; run++)
+            {
+                var resumed = new PhotoRotation(history);
+                resumed.Update(items.Concat(items).ToArray(), true);
+                var unique = new HashSet<string>();
+                for (int i = 0; i < items.Length; i++)
+                {
+                    var item = resumed.Next()!;
+                    Check(unique.Add(item.Key) && !recent.Contains(item.Key), "duplicato tra cicli o riavvii");
+                    resumed.RecordShown(item.Key);
+                    recent.Enqueue(item.Key);
+                    if (recent.Count > 2) recent.Dequeue();
+                }
+            }
+            Console.WriteLine("OK: 50 riavvii, cartelle sovrapposte, distanza tra cicli.");
+        }
+        finally { File.Delete(history); }
 
         var ordered = new PhotoRotation();
         ordered.Update(items, randomOrder: false);

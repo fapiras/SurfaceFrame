@@ -28,9 +28,6 @@
             <Border x:Name="PhotoClockWeather" Visibility="Collapsed" IsHitTestVisible="False"
                     HorizontalAlignment="Left" VerticalAlignment="Top" Margin="36,24,20,20"
                     TextOptions.TextFormattingMode="Display">
-                <Border.Effect>
-                    <DropShadowEffect Color="Black" BlurRadius="16" ShadowDepth="2" Opacity="0.8" />
-                </Border.Effect>
                 <StackPanel>
                     <TextBlock x:Name="PhotoClockText" Foreground="#BDFFFFFF" FontSize="184" FontWeight="Light" />
                     <TextBlock x:Name="PhotoWeatherText" Foreground="#D9FFFFFF" FontSize="50"
@@ -39,6 +36,7 @@
             </Border>
             <Border x:Name="EmptyFrame" Background="{StaticResource Canvas}" Padding="32">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="560">
+                    <Image Source="/SurfaceFrame;component/Assets/SurfaceFrame.ico" Width="96" Height="96" RenderOptions.BitmapScalingMode="NearestNeighbor" Margin="0,0,0,16" />
                     <TextBlock Text="Surface Frame" Foreground="{StaticResource Text}" FontSize="32"
                                TextAlignment="Center" FontWeight="SemiBold" />
                     <TextBlock x:Name="FrameStatusText" Foreground="{StaticResource Muted}" TextWrapping="Wrap"
@@ -55,29 +53,30 @@
                 MaxWidth="580" Padding="13,8">
             <TextBlock x:Name="PhotoInfo" Foreground="{StaticResource Text}" TextTrimming="CharacterEllipsis" />
         </Border>
-        <Border x:Name="BosePanel" Visibility="Collapsed" HorizontalAlignment="Left"
+        <Border x:Name="SpotifyPanel" Visibility="Collapsed" HorizontalAlignment="Left"
                 VerticalAlignment="Bottom" Margin="36,20,20,65" Padding="16" Width="450"
                 Background="#D91A232C" CornerRadius="16">
             <StackPanel>
+                <TextBlock Text="Spotify" Foreground="#69ED99" FontWeight="SemiBold" Margin="0,0,0,6" />
                 <DockPanel>
-                    <Image x:Name="BoseCover" DockPanel.Dock="Left" Width="54" Height="54"
-                           Stretch="UniformToFill" Margin="0,0,12,0" Visibility="Collapsed" />
+                    <Image x:Name="SpotifyCover" DockPanel.Dock="Left" Width="54" Height="54"
+                           Stretch="Uniform" Margin="0,0,12,0" Visibility="Collapsed" />
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock x:Name="BoseTitle" Foreground="White" FontSize="26"
+                        <TextBlock x:Name="SpotifyTitle" Foreground="White" FontSize="26"
                                    FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                        <TextBlock x:Name="BoseDetails" Foreground="#DDFFFFFF" FontSize="17"
+                        <TextBlock x:Name="SpotifyDetails" Foreground="#DDFFFFFF" FontSize="17"
                                    TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </DockPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                    <Button x:Name="BosePrevious" Style="{StaticResource Action}" Content="⏮"
-                            AutomationProperties.Name="Brano precedente" Click="BosePrevious_Click" MinWidth="52" />
-                    <Button x:Name="BoseToggle" Style="{StaticResource Action}" Content="⏸"
-                            Click="BoseToggle_Click" MinWidth="52" Margin="8,0" />
-                    <Button x:Name="BoseNext" Style="{StaticResource Action}" Content="⏭"
-                            AutomationProperties.Name="Brano successivo" Click="BoseNext_Click" MinWidth="52" />
+                    <Button x:Name="SpotifyPrevious" Style="{StaticResource Action}" Content="⏮"
+                            AutomationProperties.Name="Brano precedente" Click="SpotifyPrevious_Click" MinWidth="52" />
+                    <Button x:Name="SpotifyToggle" Style="{StaticResource Action}" Content="⏸"
+                            Click="SpotifyToggle_Click" MinWidth="52" Margin="8,0" />
+                    <Button x:Name="SpotifyNext" Style="{StaticResource Action}" Content="⏭"
+                            AutomationProperties.Name="Brano successivo" Click="SpotifyNext_Click" MinWidth="52" />
                 </StackPanel>
-                <TextBlock x:Name="BoseCommandStatus" Foreground="#DDFFFFFF" TextWrapping="Wrap" />
+                <TextBlock x:Name="SpotifyCommandStatus" Foreground="#DDFFFFFF" TextWrapping="Wrap" />
             </StackPanel>
         </Border>
         <Border x:Name="NightDim" Background="#99000000" IsHitTestVisible="False" Visibility="Collapsed" />
@@ -93,8 +92,12 @@
                AllowsTransparency="True" StaysOpen="True">
             <StackPanel>
                 <Border x:Name="CommandMenu" Style="{StaticResource FloatingPanel}" Visibility="Collapsed"
-                        Padding="8" Margin="0,0,0,8" Width="244">
+                        Padding="8" Margin="0,0,0,8" Width="256">
                     <StackPanel>
+                        <DockPanel Margin="10,6,10,12">
+                            <Image Source="/SurfaceFrame;component/Assets/SurfaceFrame.ico" Width="32" Height="32" RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                            <TextBlock Text="Surface Frame" Foreground="{StaticResource Accent}" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="18" Margin="10,0,0,0" />
+                        </DockPanel>
                         <Button x:Name="SwitchModeButton" Style="{StaticResource MenuAction}" Click="SwitchMode_Click"
                                 Content="Home Assistant" />
                         <StackPanel x:Name="SlideControls">

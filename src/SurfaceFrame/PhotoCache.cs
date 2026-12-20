@@ -35,6 +35,8 @@ internal sealed class PhotoCache(LocalStorage storage)
             {
                 Directory.CreateDirectory(Root);
                 string file = Path.Combine(Root, Prefix(settings) + "-" + Hash(photo.Item.CacheKey) + ".photo");
+                // A revision is immutable. Avoid encoding and rewriting it on each pass.
+                if (File.Exists(file) && new FileInfo(file).Length > 0) return;
                 string staging = file + ".tmp";
                 try
                 {
@@ -88,6 +90,7 @@ internal sealed class PhotoCache(LocalStorage storage)
                 storage.Log("Accesso cache foto", error);
                 return null;
             }
+            if (settings.Shuffle) Random.Shared.Shuffle(files.AsSpan());
             if (files.Length > 0 && files.All(seen.Contains))
                 seen.Clear();
             foreach (string file in files)
