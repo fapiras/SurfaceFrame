@@ -330,12 +330,10 @@ internal sealed class UpdateService(LocalStorage storage)
         return Process.Start(info) ?? throw new IOException("Impossibile avviare Surface Frame.");
     }
 
-    private static void SetStartShortcut(string executable)
+    internal static void SetStartShortcut(string executable)
     {
         string programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
         string path = Path.Combine(programs, "Surface Frame.lnk");
-        if (!File.Exists(path))
-            return;
         Type type = Type.GetTypeFromProgID("WScript.Shell") ?? throw new IOException("Collegamento Start non disponibile.");
         dynamic shell = Activator.CreateInstance(type)!;
         dynamic shortcut = shell.CreateShortcut(path);

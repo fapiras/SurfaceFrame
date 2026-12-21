@@ -16,6 +16,16 @@ public partial class MainWindow
     private DateTime spotifyDue, pausedUntil, spotifyBlockedUntil;
     private bool spotifyBusy, playing, spotifyLoaded;
     private bool shuffleOn, repeatAll;
+    private DateTime lastSpotifyTick;
+    private bool wasBlack;
+    private int spotifyFailures;
+    internal static DateTime NextSpotifyCheck(DateTime now, DateTime due, DateTime blocked,
+        DateTime previous, bool woke)
+    {
+        if (woke || (previous != default && now - previous > TimeSpan.FromMinutes(2)))
+            due = now;
+        return due < blocked ? blocked : due;
+    }
     private readonly Queue<string> pendingMusicCommands = new();
     private double progressMs, durationMs;
     private long progressAt;
@@ -113,6 +123,12 @@ public partial class MainWindow
 
     private void UpdateSpotify(DateTime now)
     {
+        bool black = NightBlack.Visibility == Visibility.Visible;
+        spotifyDue = NextSpotifyCheck(now, spotifyDue, spotifyBlockedUntil, lastSpotifyTick, wasBlack && !black);
+        if (wasBlack && !black && spotifyLoaded && spotify != null)
+            storage.Log("Spotify · fine oscuramento, controllo programmato");
+        wasBlack = black;
+        lastSpotifyTick = now;
         bool visible = settings.ShowSpotifyPlayer && mode == Mode.Frame && current is not null &&
             NightBlack.Visibility != Visibility.Visible;
         SpotifyPanel.Visibility = visible && (playing || now < pausedUntil) ? Visibility.Visible : Visibility.Collapsed;
@@ -139,7 +155,10 @@ public partial class MainWindow
             return;
         }
         spotifyBusy = true;
-        var cancel = spotifyLifetime.Token;
+        var lifetime = spotifyLifetime.Token;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
+        timeout.CancelAfter(TimeSpan.FromSeconds(20));
+        var cancel = timeout.Token;
         int delay = 8;
         try
         {
@@ -171,7 +190,10 @@ public partial class MainWindow
                 await Task.Delay(500, cancel);
             }
             var playbackState = await player.GetCurrentPlayback(cancel);
-            if (cancel.IsCancellationRequested || client != spotify) return;
+            cancel.ThrowIfCancellationRequested();
+            if (client != spotify) return;
+            if (spotifyFailures > 0) storage.Log("Spotify · comunicazione ripristinata");
+            spotifyFailures = 0;
             var track = playbackState?.Item as FullTrack;
             var active = playbackState?.IsPlaying == true;
             bool show = ShowTrack(active, playing, track != null, DateTime.UtcNow, ref pausedUntil);
@@ -214,21 +236,38 @@ public partial class MainWindow
                 }
             }
         }
-        catch (Exception error) when (!cancel.IsCancellationRequested)
+        catch (Exception error) when (!lifetime.IsCancellationRequested)
         {
-            delay = 30;
+            spotifyFailures++;
+            delay = spotifyFailures == 1 ? 8 : 30;
+            bool recover = error is APIUnauthorizedException && spotify != null;
+            if (recover)
+            {
+                spotify = null;
+                pendingMusicCommands.Clear();
+                if (spotifyFailures == 1) delay = 1;
+            }
+            if (spotifyFailures <= 2 || spotifyFailures % 20 == 0)
+                storage.Log("Spotify · " + (recover ? "rinnovo sessione" :
+                    spotify == null ? "ripristino sessione" : command == null ? "lettura stato" : "comando"), error);
             if (spotify == null) spotifyLoaded = false;
             SpotifyStatus = error switch
             {
                 APITooManyRequestsException => "Spotify ha limitato le richieste. Attendo prima di riprovare.",
+                APIUnauthorizedException when recover => "Sessione scaduta. Rinnovo automatico in corso…",
+                OperationCanceledException => "Spotify non risponde. Riprovo automaticamente.",
+                HttpRequestException => "Rete non disponibile. Riprovo automaticamente.",
                 APIUnauthorizedException or CryptographicException => "Ricollega Spotify dalle impostazioni.",
-                _ => "Spotify non disponibile. Controlla rete, account Premium e dispositivo attivo."
+                APIException api when api.Response != null => $"Spotify HTTP {(int)api.Response.StatusCode} · {error.GetType().Name}. Nuovo tentativo automatico.",
+                _ => $"Spotify · {error.GetType().Name}. Nuovo tentativo automatico."
             };
             if (error is APITooManyRequestsException rate)
             {
                 delay = Math.Max(30, (int)Math.Ceiling(rate.RetryAfter.TotalSeconds));
                 pendingMusicCommands.Clear();
                 spotifyBlockedUntil = DateTime.UtcNow.AddSeconds(delay);
+                SpotifyStatus = $"Limite Spotify. Nuovo controllo alle {spotifyBlockedUntil.ToLocalTime():dd/MM HH:mm:ss}.";
+                storage.Log($"Spotify · limite richieste, attesa {delay} s");
             }
             if (command != null) SpotifyCommandStatus.Text = SpotifyStatus;
             else { playing = false; pausedUntil = DateTime.MinValue; }
@@ -236,9 +275,9 @@ public partial class MainWindow
         catch (Exception) when (cancel.IsCancellationRequested) { }
         finally
         {
-            if (!cancel.IsCancellationRequested) spotifyDue = DateTime.UtcNow.AddSeconds(delay);
+            if (!lifetime.IsCancellationRequested) spotifyDue = DateTime.UtcNow.AddSeconds(delay);
             spotifyBusy = false;
-            if (!cancel.IsCancellationRequested && pendingMusicCommands.TryDequeue(out var pending))
+            if (!lifetime.IsCancellationRequested && pendingMusicCommands.TryDequeue(out var pending))
                 _ = SpotifyWorkAsync(pending);
         }
     }

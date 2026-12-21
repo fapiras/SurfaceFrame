@@ -9,7 +9,7 @@
     <Nullable>enable</Nullable>
     <ApplicationManifest>SurfaceFrame.manifest</ApplicationManifest>
     <AssemblyName>SurfaceFrame</AssemblyName>
-    <Version>1.6.1</Version>
+    <Version>1.6.2</Version>
     <ApplicationIcon>Assets\SurfaceFrame.ico</ApplicationIcon>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>

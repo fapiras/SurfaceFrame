@@ -43,6 +43,7 @@ public partial class App : Application
         DispatcherUnhandledException += (_, args) => storage.Log("Errore imprevisto", args.Exception);
         var window = new MainWindow(storage);
         MainWindow = window;
+        _ = new InstallationMaintenance(storage).AfterStartupAsync(e.Args is ["--update-probe", var jobId] ? jobId : null);
         restoreWait = ThreadPool.RegisterWaitForSingleObject(restoreSignal,
             (_, _) => Dispatcher.BeginInvoke(new Action(window.RestoreFromLaunch)),
             null, Timeout.Infinite, executeOnlyOnce: false);

@@ -61,6 +61,7 @@ internal static class Program
         }
         CoreChecks.RunAsync().GetAwaiter().GetResult();
         CheckUpdates();
+        CheckInstallationFolders();
         CheckOneDriveOptions();
         CheckDashboardInactive();
         CheckNightSchedule();
@@ -69,6 +70,14 @@ internal static class Program
         CheckContrast();
         CheckSpotifyCallback().GetAwaiter().GetResult();
         var now = DateTime.UtcNow;
+        var due = now.AddSeconds(30);
+        var blocked = now.AddMinutes(3);
+        if (MainWindow.NextSpotifyCheck(now,due,default,now,true) != now ||
+            MainWindow.NextSpotifyCheck(now,due,default,now.AddHours(-8),false) != now ||
+            MainWindow.NextSpotifyCheck(now,due,blocked,now,true) != blocked ||
+            MainWindow.NextSpotifyCheck(now,due,default,now,false) != due)
+            throw new Exception("Ripresa del controllo Spotify");
+        Console.WriteLine("OK: uscita oscuramento, sospensione simulata, attesa Spotify e ciclo normale.");
         var grace = DateTime.MinValue;
         if (MainWindow.ShowTrack(false, false, true, now, ref grace) ||
             !MainWindow.ShowTrack(true, false, true, now, ref grace) ||
@@ -339,6 +348,29 @@ internal static class Program
         if (new FrameSettings().BrightnessMode != DisplayBrightnessMode.Windows)
             throw new InvalidOperationException("Le impostazioni esistenti devono lasciare la luminosità a Windows.");
         Console.WriteLine("OK: luminosità adattiva, transizioni graduali, isteresi e impostazioni predefinite.");
+    }
+
+    private static void CheckInstallationFolders()
+    {
+        var root = Directory.CreateTempSubdirectory("sf-check-");
+        try
+        {
+            var version = UpdateService.CurrentVersion;
+            var folder = root.CreateSubdirectory($"{version}-{Guid.NewGuid():N}");
+            foreach (var name in new[] { "SurfaceFrame.exe", "SurfaceFrame.dll" })
+                File.Copy(Path.Combine(AppContext.BaseDirectory, name), Path.Combine(folder.FullName, name));
+            File.WriteAllText(Path.Combine(folder.FullName,"coreclr.dll"), "");
+            if (InstallationMaintenance.InstalledVersion(folder) != version || !InstallationMaintenance.SafeTree(folder))
+                throw new Exception("Installazione non riconosciuta");
+            File.WriteAllText(Path.Combine(folder.FullName, "settings.json"), "{}");
+            if (InstallationMaintenance.SafeTree(folder)) throw new Exception("Profilo non protetto");
+            folder.MoveTo(Path.Combine(root.FullName, "1.0.0"));
+            if (InstallationMaintenance.InstalledVersion(folder) != null) throw new Exception("Versione discordante");
+            folder.MoveTo(Path.Combine(root.FullName, version.ToString()));
+            if (InstallationMaintenance.InstalledVersion(folder) != version) throw new Exception("Cartella semplice");
+            Console.WriteLine("OK: versioni con e senza GUID, versione discordante e dati personali.");
+        }
+        finally { root.Delete(true); }
     }
 
     private static void CheckUpdates()

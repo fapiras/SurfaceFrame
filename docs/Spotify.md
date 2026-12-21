@@ -15,3 +15,7 @@ Riferimenti
 - [Autorizzazione PKCE](https://developer.spotify.com/documentation/web-api/concepts/authorization-code-pkce-flow)
 - [Stato della riproduzione](https://developer.spotify.com/documentation/web-api/reference/get-information-about-the-users-current-playback)
 - [Regole della modalità sviluppo](https://developer.spotify.com/blog/2026-02-06-update-on-developer-access-and-platform-security)
+
+## 1.6.2 · verifica dopo la notte
+
+La 1.6.1 ha mostrato un errore generico al mattino. Causa non identificata. La correzione locale anticipa il controllo al risveglio rispettando il limite Spotify, imposta un timeout di 20 secondi e ricarica la sessione salvata dopo un rifiuto 401. In caso di errore annotare lo stato in Impostazioni → Spotify e l’ora, poi consultare Sistema → Apri il log. Verificare su dispositivo dopo una notte e dopo una perdita di rete.
