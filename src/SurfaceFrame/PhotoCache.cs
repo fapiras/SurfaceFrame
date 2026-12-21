@@ -103,7 +103,7 @@ internal sealed class PhotoCache(LocalStorage storage)
                     using var reader = new BinaryReader(File.OpenRead(file));
                     var item = JsonSerializer.Deserialize<PhotoItem>(reader.ReadString());
                     seen.Add(file);
-                    if (item is null || item.CacheKey == current?.CacheKey)
+                    if (item is null || !settings.Allows(item) || item.CacheKey == current?.CacheKey)
                         continue;
 
                     // WPF decoders expect the JPEG stream to start at byte zero.

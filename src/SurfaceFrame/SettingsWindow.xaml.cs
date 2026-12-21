@@ -11,6 +11,13 @@ namespace SurfaceFrame;
 public partial class SettingsWindow : Window
 {
     private readonly MainWindow frame;
+    private readonly HashSet<string> stars, hidden;
+    private void ResetHidden_Click(object sender, RoutedEventArgs args)
+    {
+        hidden.Clear();
+        ResetHidden.IsEnabled = false;
+        ResetHidden.Content = "Foto ripristinate al salvataggio";
+    }
     private readonly ObservableCollection<SourceRow> rows;
     private readonly DispatcherTimer timer;
     private readonly CancellationTokenSource lifetime = new();
@@ -40,6 +47,14 @@ public partial class SettingsWindow : Window
         SlideSeconds.Text = settings.SlideSeconds.ToString(CultureInfo.CurrentCulture);
         FadeMilliseconds.Text = settings.FadeMilliseconds.ToString(CultureInfo.CurrentCulture);
         MinimumRatio.Text = settings.MinimumAspectRatio.ToString(CultureInfo.CurrentCulture);
+        stars = new(settings.Stars);
+        hidden = new(settings.Hidden);
+        ResetHidden.Content = $"Ripristina foto escluse ({hidden.Count})";
+        ResetHidden.IsEnabled = hidden.Count > 0;
+        SmartPairs.IsChecked = settings.SmartPairs;
+        Anniversary.IsChecked = settings.Anniversary;
+        ShowPlace.IsChecked = settings.ShowPlace;
+        OnlyStars.IsChecked = settings.OnlyStars;
         Shuffle.IsChecked = settings.Shuffle;
         FillScreen.IsChecked = settings.FillScreen;
         IncludeVerticalPhotos.IsChecked = settings.IncludeVerticalPhotos;
@@ -90,7 +105,7 @@ public partial class SettingsWindow : Window
 
         foreach (var row in rows)
         {
-            var count = frame.Compatibility(row.Id, IncludeVerticalPhotos.IsChecked == true ? 0 : ParseRatio() ?? 1);
+            var count = frame.Compatibility(row.Id, IncludeVerticalPhotos.IsChecked == true || SmartPairs.IsChecked == true ? 0 : ParseRatio() ?? 1);
             string? status = frame.SourceStatus(row.Id);
             row.Summary = !row.Enabled ? "Disattivata" : status switch
             {
@@ -198,6 +213,11 @@ public partial class SettingsWindow : Window
                 SlideSeconds = ReadInteger(SlideSeconds.Text, "intervallo foto"),
                 FadeMilliseconds = ReadInteger(FadeMilliseconds.Text, "dissolvenza"),
                 MinimumAspectRatio = ParseRatio() ?? throw new ArgumentException("Inserisci il rapporto minimo delle foto."),
+                Stars = new(stars), Hidden = new(hidden),
+                SmartPairs = SmartPairs.IsChecked == true,
+                Anniversary = Anniversary.IsChecked == true,
+                ShowPlace = ShowPlace.IsChecked == true,
+                OnlyStars = OnlyStars.IsChecked == true,
                 Shuffle = Shuffle.IsChecked == true,
                 FillScreen = FillScreen.IsChecked == true,
                 IncludeVerticalPhotos = IncludeVerticalPhotos.IsChecked == true,

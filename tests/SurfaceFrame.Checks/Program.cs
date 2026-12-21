@@ -60,6 +60,7 @@ internal static class Program
             return 0;
         }
         CoreChecks.RunAsync().GetAwaiter().GetResult();
+        PhotoMetadataChecks.Run();
         CheckUpdates();
         CheckInstallationFolders();
         CheckOneDriveOptions();

@@ -20,6 +20,13 @@ public sealed class FrameSettings
     public int CatalogMinutes { get; set; } = 15;
     public int FadeMilliseconds { get; set; } = 700;
     public double MinimumAspectRatio { get; set; } = 1;
+    public bool SmartPairs { get; set; } = true;
+    public bool Anniversary { get; set; } = true;
+    public bool ShowPlace { get; set; }
+    public bool OnlyStars { get; set; }
+    public HashSet<string> Stars { get; set; } = [];
+    public HashSet<string> Hidden { get; set; } = [];
+    internal bool Allows(PhotoItem item) => !Hidden.Contains(item.Key) && (!OnlyStars || Stars.Contains(item.Key));
     public bool Shuffle { get; set; } = true;
     public bool FillScreen { get; set; } = true;
     public bool IncludeVerticalPhotos { get; set; }

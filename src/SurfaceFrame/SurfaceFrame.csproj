@@ -9,11 +9,12 @@
     <Nullable>enable</Nullable>
     <ApplicationManifest>SurfaceFrame.manifest</ApplicationManifest>
     <AssemblyName>SurfaceFrame</AssemblyName>
-    <Version>1.6.2</Version>
+    <Version>1.7.0</Version>
     <ApplicationIcon>Assets\SurfaceFrame.ico</ApplicationIcon>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Assets/Cities.bin" LogicalName="Cities.bin" />
     <Resource Include="Assets/SurfaceFrame.ico" />
     <InternalsVisibleTo Include="SurfaceFrame.Checks" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3912.50" />

@@ -171,7 +171,11 @@
                         <TextBox x:Name="MinimumRatio" Width="125" HorizontalAlignment="Left"
                                  AutomationProperties.Name="Rapporto minimo larghezza diviso altezza" />
                         <CheckBox x:Name="Shuffle" Content="Ordine casuale con memoria delle foto recenti" Margin="0,12,0,0" />
-                        <CheckBox x:Name="IncludeVerticalPhotos" Content="Includi anche foto verticali e quadrate" />
+                        <CheckBox x:Name="IncludeVerticalPhotos" Content="Mostra anche verticali singole e quadrate" />
+                        <CheckBox x:Name="SmartPairs" Content="Collage verticale · preferisci la stessa giornata o lo stesso viaggio" />
+                        <CheckBox x:Name="Anniversary" Content="Dai precedenza ai ricordi di oggi degli anni passati" />
+                        <CheckBox x:Name="OnlyStars" Content="Mostra solo i preferiti" />
+                        <Button x:Name="ResetHidden" Style="{StaticResource Action}" HorizontalAlignment="Left" Click="ResetHidden_Click" />
                         <CheckBox x:Name="CachePhotos" Content="Salva una copia ridotta delle foto recenti per l’uso offline" />
                         <CheckBox x:Name="Pause" Content="Sospendi la presentazione fino a ripresa manuale" />
                     </StackPanel>
@@ -224,6 +228,7 @@
                         <CheckBox x:Name="FillScreen" Content="Riempi lo schermo con ritaglio centrato" />
                         <TextBlock Style="{StaticResource Help}" Text="Togli la spunta per visualizzare tutta la foto." />
                         <CheckBox x:Name="ShowPhotoName" Content="Mostra il nome del file" />
+                        <CheckBox x:Name="ShowPlace" Content="Mostra località vicina (GeoNames) o coordinate GPS" />
                         <CheckBox x:Name="ShowPhotoDate" Content="Mostra la data della foto, quando disponibile" />
                         <CheckBox x:Name="ShowClockOnPhotos" Content="Mostra orario sulle foto" />
                         <CheckBox x:Name="ShowWeatherOnPhotos" Content="Mostra meteo sulle foto" />

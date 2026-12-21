@@ -71,6 +71,8 @@ public partial class MainWindow : Window
     private DateTime preloadDue = DateTime.MinValue;
     private PhotoItem? current;
     private DisplayPhoto? next;
+    private PhotoItem? partner;
+    private Task cacheWrite = Task.CompletedTask;
 
     internal MainWindow(LocalStorage storage)
     {
@@ -344,7 +346,7 @@ public partial class MainWindow : Window
         if ((forwardPhoto ?? next) is not null && (current is null || showNextRequested || slideDue <= now))
             ShowNext(now);
         if (!fading && next is null && !preparing && preloadDue <= now &&
-            (current is null || showNextRequested || slideDue <= now.AddSeconds(10)) &&
+            forwardPhoto is null &&
             (useCachedPhotos || playback.HasCandidates(settings.PhotoRatioFilter)))
             _ = PreloadAsync();
     }
@@ -484,7 +486,7 @@ public partial class MainWindow : Window
                 previousPhoto = null;
             if (forwardPhoto is { } forward && !IsPlayable(forward))
                 forwardPhoto = null;
-            if (!useCachedPhotos && current is not null && !playback.Contains(current))
+            if (!useCachedPhotos && current is not null && (!playback.Contains(current) || partner != null && !playback.Contains(partner)))
                 ClearPhotos();
             else if (!useCachedPhotos && showingCachedPhoto)
             {
@@ -533,7 +535,7 @@ public partial class MainWindow : Window
             try
             {
                 if (result is null && playback.HasCandidates(snapshot.PhotoRatioFilter))
-                    result = await playback.PrepareNextAsync(snapshot, width, height, currentItem, token);
+                    result = await playback.PrepareNextAsync(snapshot, width, height, currentItem, token, partner);
             }
             catch (Exception error) when (!token.IsCancellationRequested &&
                 error is HttpRequestException or OperationCanceledException or RcloneException or GraphRequestException
@@ -549,12 +551,17 @@ public partial class MainWindow : Window
                     throw;
             }
 
-            if (result is { FromCache: false } downloaded)
-                await Task.Run(() => photoCache.Remember(snapshot, downloaded, token), token);
+            if (!token.IsCancellationRequested && result is { FromCache: false, Partner: null } downloaded &&
+                snapshot.CachePhotos && cacheWrite.IsCompleted)
+                cacheWrite = Task.Run(() => photoCache.Remember(snapshot, downloaded, token), token);
             if (token.IsCancellationRequested || closed)
                 return;
             next = result;
-            photoError = null;
+            if (result != null && !fading && mode == Mode.Frame && settingsWindow == null &&
+                NightBlack.Visibility != Visibility.Visible && (showNextRequested || current == null))
+                ShowNext(DateTime.UtcNow);
+            photoError = result == null && current == null && snapshot.SmartPairs ?
+                "Nessuna coppia pronta. Per includere verticali singole apri Presentazione." : null;
             preloadDue = DateTime.UtcNow.AddSeconds(result is null ? 5 : 0);
             UpdateFrameStatus();
         }
@@ -584,24 +591,29 @@ public partial class MainWindow : Window
             forwardPhoto = null;
         else
             next = null;
+        bool manual = showNextRequested;
         showNextRequested = false;
         if (!IsPlayable(photo))
             return;
         previousPhoto = CaptureCurrent();
-        Display(photo, now);
+        Display(photo, now, manual);
     }
 
     private DisplayPhoto? CaptureCurrent() => current is not null && FrontPhoto.Source is BitmapSource bitmap
-        ? new DisplayPhoto(current, bitmap, showingCachedPhoto) : null;
+        ? new DisplayPhoto(current, bitmap, showingCachedPhoto, partner) : null;
 
-    private bool IsPlayable(DisplayPhoto photo) => playback.Contains(photo.Item) || photo.FromCache && useCachedPhotos;
+    private bool IsPlayable(DisplayPhoto photo) => settings.Allows(photo.Item) &&
+        (photo.Partner == null || settings.Allows(photo.Partner) && playback.Contains(photo.Partner)) &&
+        (playback.Contains(photo.Item) || photo.FromCache && useCachedPhotos);
 
-    private void Display(DisplayPhoto photo, DateTime now)
+    private void Display(DisplayPhoto photo, DateTime now, bool manual = false)
     {
         BackPhoto.Source = FrontPhoto.Source;
         FrontPhoto.Source = photo.Bitmap;
         QueueContrast();
         current = photo.Item;
+        partner = photo.Partner;
+        if (settings.Shuffle && partner != null) playback.RecordShown(partner);
         if (settings.Shuffle) playback.RecordShown(photo.Item);
         showingCachedPhoto = photo.FromCache;
         UpdatePhotoInfo();
@@ -615,7 +627,7 @@ public partial class MainWindow : Window
         }
 
         fading = true;
-        var animation = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(settings.FadeMilliseconds))
+        var animation = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(manual ? Math.Min(120,settings.FadeMilliseconds) : settings.FadeMilliseconds))
             { FillBehavior = FillBehavior.Stop };
         animation.Completed += (_, _) =>
         {
@@ -628,6 +640,7 @@ public partial class MainWindow : Window
 
     private void ClearPhotos()
     {
+        partner = null;
         current = null;
         next = null;
         previousPhoto = forwardPhoto = null;
@@ -676,6 +689,14 @@ public partial class MainWindow : Window
         if (previous.SpotifyClientId != updated.SpotifyClientId)
             DisconnectSpotify();
         settings = updated;
+        if (previous.SmartPairs != updated.SmartPairs || previous.OnlyStars != updated.OnlyStars ||
+            previous.Anniversary != updated.Anniversary || !previous.Hidden.SetEquals(updated.Hidden) || ratioChanged)
+        {
+            playback.Refilter(updated);
+            next = previousPhoto = forwardPhoto = null;
+            if (current != null && (!updated.Allows(current) || partner != null &&
+                (!updated.SmartPairs || !updated.Allows(partner)))) ClearPhotos();
+        }
         ConfigureWeather();
         if (previous.BrightnessMode != updated.BrightnessMode || previous.ManualBrightness != updated.ManualBrightness)
         {
@@ -775,7 +796,8 @@ public partial class MainWindow : Window
     {
         EmptyFrame.Visibility = current is null ? Visibility.Visible : Visibility.Collapsed;
         FrameStatusText.Text = storage.StartupError ?? photoError ??
-            (playback.CatalogCount == 0 ? playback.Status :
+            (settings.OnlyStars && settings.Stars.Count == 0 ? "Nessun preferito. Disattiva «Solo preferiti» in Presentazione." :
+             playback.CatalogCount == 0 ? playback.Status :
                 playback.HasCandidates(settings.PhotoRatioFilter)
                     ? "Cerco una foto tra le cartelle abilitate…"
                     : "Nessuna foto rispetta le opzioni di formato.");
@@ -862,6 +884,12 @@ public partial class MainWindow : Window
         SwitchModeButton.Content = mode == Mode.Home ? "Cornice fotografica" : "Home Assistant";
         SlideControls.Visibility = mode == Mode.Frame ? Visibility.Visible : Visibility.Collapsed;
         PreviousButton.IsEnabled = previousPhoto is not null && !fading;
+        PhotoActions.Visibility = current == null ? Visibility.Collapsed : Visibility.Visible;
+        StarRight.Visibility = HideRight.Visibility = partner == null ? Visibility.Collapsed : Visibility.Visible;
+        StarLeft.Content = (current != null && settings.Stars.Contains(current.Key) ? "★ " : "☆ ") +
+            (partner == null ? "Preferita" : "Sinistra");
+        StarRight.Content = (partner != null && settings.Stars.Contains(partner.Key) ? "★ " : "☆ ") + "Destra";
+        HideLeft.Content = partner == null ? "Escludi" : "Escludi sx";
         NextButton.IsEnabled = current is not null && !fading;
     }
 
@@ -887,14 +915,44 @@ public partial class MainWindow : Window
         forwardPhoto = CaptureCurrent();
         showNextRequested = false;
         CloseCommands();
-        Display(previous, DateTime.UtcNow);
+        Display(previous, DateTime.UtcNow,true);
     }
 
     private void Next_Click(object sender, RoutedEventArgs args)
     {
+        CloseCommands();
         showNextRequested = true;
         preloadDue = DateTime.MinValue;
-        CloseCommands();
+        if (!fading && (forwardPhoto ?? next) != null) ShowNext(DateTime.UtcNow);
+        if (!preparing && next == null && forwardPhoto == null && !paused) _ = PreloadAsync();
+        else if (!preparing && showNextRequested && !fading) _ = PreloadAsync();
+    }
+
+    private void Star_Click(object sender, RoutedEventArgs args) => MarkPhoto(sender == StarRight ? partner : current, false);
+    private void Hide_Click(object sender, RoutedEventArgs args) => MarkPhoto(sender == HideRight ? partner : current, true);
+
+    private void MarkPhoto(PhotoItem? item, bool hide)
+    {
+        if (item == null) return;
+        var set = hide ? settings.Hidden : settings.Stars;
+        bool added = set.Add(item.Key);
+        if (!added && !hide) set.Remove(item.Key);
+        try { storage.Save(settings); }
+        catch (Exception error)
+        {
+            if (added) set.Remove(item.Key); else set.Add(item.Key);
+            storage.Log("Preferenze foto",error);
+            return;
+        }
+        if (!settings.Allows(item))
+        {
+            CancelWork();
+            playback.Refilter(settings);
+            ClearPhotos();
+            preloadDue = DateTime.MinValue;
+            UpdateFrameStatus();
+        }
+        UpdateCommands();
     }
 
     private void RetryPhotos_Click(object sender, RoutedEventArgs args)
@@ -909,14 +967,19 @@ public partial class MainWindow : Window
         var label = new List<string>();
         if (current is not null && mode == Mode.Frame)
         {
-            if (settings.ShowPhotoName)
-                label.Add(current.Name);
-            if (settings.ShowPhotoDate && current.PhotoDate is { } date)
-                label.Add(date.LocalDateTime.ToString("d"));
+            foreach (var item in new[] { current, partner }.OfType<PhotoItem>())
+            {
+                if (settings.Anniversary && PhotoPairing.Today(item,DateTime.Today))
+                    label.Add($"Ricordi di oggi · {item.TakenAt!.Value.Year}");
+                if (settings.ShowPhotoName) label.Add(item.Name);
+                if (settings.ShowPhotoDate && (item.TakenAt ?? item.PhotoDate) is { } date)
+                    label.Add(date.ToString("d"));
+                if (settings.ShowPlace && !string.IsNullOrWhiteSpace(item.Place)) label.Add(NearbyCity.Label(item.Place));
+            }
             if (showingCachedPhoto)
                 label.Add("Foto salvata per l’uso offline");
         }
-        PhotoInfo.Text = string.Join(" · ", label);
+        PhotoInfo.Text = string.Join(" · ", label.Distinct());
         PhotoInfoPanel.Visibility = label.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 

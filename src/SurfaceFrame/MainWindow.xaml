@@ -141,6 +141,12 @@
                         <Button x:Name="SwitchModeButton" Style="{StaticResource MenuAction}" Click="SwitchMode_Click"
                                 Content="Home Assistant" />
                         <StackPanel x:Name="SlideControls">
+                            <UniformGrid Columns="2" x:Name="PhotoActions">
+                                <Button x:Name="StarLeft" Style="{StaticResource MenuAction}" Click="Star_Click" Content="☆ Preferita"/>
+                                <Button x:Name="HideLeft" Style="{StaticResource MenuAction}" Click="Hide_Click" Content="Escludi"/>
+                                <Button x:Name="StarRight" Style="{StaticResource MenuAction}" Click="Star_Click" Content="☆ Destra"/>
+                                <Button x:Name="HideRight" Style="{StaticResource MenuAction}" Click="Hide_Click" Content="Escludi dx"/>
+                            </UniformGrid>
                             <Button x:Name="PreviousButton" Style="{StaticResource MenuAction}" Content="Foto precedente" Click="Previous_Click" />
                             <Button x:Name="PauseButton" Style="{StaticResource MenuAction}" Content="Pausa presentazione" Click="Pause_Click" />
                             <Button x:Name="NextButton" Style="{StaticResource MenuAction}" Content="Foto successiva" Click="Next_Click" />

@@ -7,7 +7,7 @@ using System.Net;
 
 namespace SurfaceFrame;
 
-internal sealed record DisplayPhoto(PhotoItem Item, BitmapSource Bitmap, bool FromCache = false);
+internal sealed record DisplayPhoto(PhotoItem Item, BitmapSource Bitmap, bool FromCache = false, PhotoItem? Partner = null);
 internal sealed record PhotoCompatibility(int Compatible, int Pending, int Total);
 
 internal sealed class PhotoPlayback(LocalStorage storage, MicrosoftSignIn signIn, OneDrive oneDrive, RcloneOneDrive rclone)
@@ -15,6 +15,15 @@ internal sealed class PhotoPlayback(LocalStorage storage, MicrosoftSignIn signIn
     private readonly Dictionary<Guid, IReadOnlyList<PhotoItem>> sourcePhotos = [];
     private readonly Dictionary<Guid, string> sourceMessages = [];
     private readonly Dictionary<string, double> verifiedRatios = new(StringComparer.Ordinal);
+    private readonly CaptureDates dates = new(storage);
+    private readonly List<DisplayPhoto> portraits = [];
+    private FrameSettings options = new();
+    internal void Refilter(FrameSettings settings)
+    {
+        options = settings;
+        portraits.Clear();
+        ReplaceCatalog(settings.Shuffle);
+    }
     private readonly PhotoRotation rotation = new(Path.Combine(storage.Root, "recent-photos.txt"));
     internal void RecordShown(PhotoItem item) => rotation.RecordShown(item.Key);
     private IReadOnlyList<PhotoItem> catalog = [];
@@ -26,11 +35,12 @@ internal sealed class PhotoPlayback(LocalStorage storage, MicrosoftSignIn signIn
     internal HashSet<string> CatalogRevisions => revisions;
     internal bool Contains(PhotoItem item) => revisions.Contains(item.CacheKey);
     internal bool HasCandidates(double minimumRatio) =>
-        catalog.Any(item => Aspect(item, minimumRatio) is not { } ratio || Matches(ratio, minimumRatio));
+        catalog.Any(item => options.Allows(item) && (Aspect(item, minimumRatio) is not { } ratio || Matches(ratio, minimumRatio) || options.SmartPairs && ratio is > 0 and < 1));
     internal bool RefreshFailed { get; private set; }
 
     internal void Reset()
     {
+        portraits.Clear();
         sourcePhotos.Clear();
         sourceMessages.Clear();
         verifiedRatios.Clear();
@@ -63,6 +73,7 @@ internal sealed class PhotoPlayback(LocalStorage storage, MicrosoftSignIn signIn
     internal async Task RefreshAsync(FrameSettings settings, CancellationToken token)
     {
         RetryAt = null;
+        options = settings;
         RefreshFailed = false;
         var blocked = settings.Sources.Where(source =>
             source.Enabled && source.IsShareLink && (settings.UsesRclone || !settings.AllowSharedLinkScope)).ToArray();
@@ -159,7 +170,7 @@ internal sealed class PhotoPlayback(LocalStorage storage, MicrosoftSignIn signIn
     }
 
     internal async Task<DisplayPhoto?> PrepareNextAsync(FrameSettings settings, int pixelWidth,
-        int pixelHeight, PhotoItem? previous, CancellationToken cancellationToken)
+        int pixelHeight, PhotoItem? previous, CancellationToken cancellationToken, PhotoItem? previousPartner = null)
     {
         if (!HasCandidates(settings.PhotoRatioFilter))
             return null;
@@ -171,24 +182,50 @@ internal sealed class PhotoPlayback(LocalStorage storage, MicrosoftSignIn signIn
         for (int index = 0; index < limit; index++)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (settings.SmartPairs && portraits.Count > 0 && index == 0)
+                rotation.PreferPartner(p => Aspect(p, 0) is >= 1 ? 100 : PhotoPairing.Score(portraits[0].Item,p));
             var item = rotation.Next();
             if (item is null || !attempted.Add(item.Key))
                 break;
-            if (previous?.CacheKey == item.CacheKey || Aspect(item, settings.PhotoRatioFilter) is { } ratio &&
-                !Matches(ratio, settings.PhotoRatioFilter))
+            if (!settings.Allows(item) || previous?.CacheKey == item.CacheKey || previousPartner?.CacheKey == item.CacheKey ||
+                portraits.Any(p => p.Item.Key == item.Key) ||
+                Aspect(item, settings.PhotoRatioFilter) is { } ratio && !Matches(ratio, settings.PhotoRatioFilter)
+                    && !(settings.SmartPairs && ratio is > 0 and < 1))
                 continue;
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(TimeSpan.FromSeconds(22));
             try
             {
-                var frame = await DecodeAsync(item, accessToken, settings.PhotoRatioFilter,
+                var frame = await DecodeAsync(item, accessToken, settings.SmartPairs ? 0 : settings.PhotoRatioFilter,
                     pixelWidth, pixelHeight, timeout.Token);
                 cancellationToken.ThrowIfCancellationRequested();
                 if (Contains(item))
                     verifiedRatios[item.CacheKey] = frame.Ratio;
-                if (frame.Bitmap is not null && Contains(item))
-                    return new DisplayPhoto(item, frame.Bitmap);
+                if (frame.Bitmap is null || !Contains(item)) continue;
+                var enriched = frame.Metadata ?? item;
+                if (item.TakenAt == null) dates.Remember(enriched);
+                var photo = new DisplayPhoto(enriched, frame.Bitmap);
+                if (settings.SmartPairs && frame.Ratio < 1)
+                {
+                    var first = portraits.MinBy(p => PhotoPairing.Score(p.Item,enriched));
+                    if (first != null && PhotoPairing.Score(first.Item,enriched) < 100)
+                    {
+                        portraits.Remove(first);
+                        return PhotoPairing.Compose(first,photo,pixelWidth,pixelHeight);
+                    }
+                    portraits.Add(photo);
+                    if (portraits.Count > 3)
+                    {
+                        var oldest = portraits[0];
+                        portraits.RemoveAt(0);
+                        if (settings.IncludeVerticalPhotos) return oldest;
+                    }
+                    if (portraits.Count == 1)
+                        rotation.PreferPartner(p => Aspect(p,0) is >= 1 ? 100 : PhotoPairing.Score(enriched,p));
+                    continue;
+                }
+                if (Matches(frame.Ratio,settings.PhotoRatioFilter)) return photo;
             }
             catch (Exception error) when (error is RcloneMissingException or
                 GraphRequestException { Status: HttpStatusCode.NotFound or HttpStatusCode.Forbidden })
@@ -202,6 +239,12 @@ internal sealed class PhotoPlayback(LocalStorage storage, MicrosoftSignIn signIn
                     verifiedRatios[item.CacheKey] = 0;
                 storage.Log("Foto non compatibile", error);
             }
+        }
+        if (portraits.Count > 0 && settings.IncludeVerticalPhotos)
+        {
+            var single = portraits[0];
+            portraits.RemoveAt(0);
+            return single;
         }
         return null;
     }
@@ -232,8 +275,11 @@ internal sealed class PhotoPlayback(LocalStorage storage, MicrosoftSignIn signIn
         using var original = item.RclonePath is null
             ? await oneDrive.GetOriginalAsync(item, token, cancellationToken)
             : await rclone.GetOriginalAsync(item, cancellationToken);
-        return await Task.Run(() => PhotoDecoder.Decode(original, ratio, width, height,
-            alreadyOriented: false, cancellationToken), cancellationToken);
+        return await Task.Run(() =>
+        {
+            var metadata = PhotoMetadata.Read(original,item);
+            return PhotoDecoder.Decode(original, ratio, width, height, false, cancellationToken) with { Metadata = metadata };
+        }, cancellationToken);
     }
 
     private double? Aspect(PhotoItem item, double threshold) => verifiedRatios.TryGetValue(item.CacheKey, out double ratio)
@@ -247,7 +293,11 @@ internal sealed class PhotoPlayback(LocalStorage storage, MicrosoftSignIn signIn
         revisions = catalog.Select(item => item.CacheKey).ToHashSet(StringComparer.Ordinal);
         foreach (string obsolete in verifiedRatios.Keys.Where(key => !revisions.Contains(key)).ToArray())
             verifiedRatios.Remove(obsolete);
-        rotation.Update(catalog.Where(item => !verifiedRatios.TryGetValue(item.CacheKey, out var r) || r > 0).ToArray(), shuffle);
+        portraits.RemoveAll(p => !Contains(p.Item) || !options.Allows(p.Item));
+        var today = DateTime.Today;
+        rotation.Priority = options.Anniversary ? p => PhotoPairing.Today(p,today) : null;
+        rotation.Update(catalog.Where(item => options.Allows(item) &&
+            (!verifiedRatios.TryGetValue(item.CacheKey, out var r) || r > 0)).Select(dates.Enrich).ToArray(), shuffle);
     }
 
     internal static string Describe(Exception error) => error switch
@@ -263,7 +313,7 @@ internal sealed class PhotoPlayback(LocalStorage storage, MicrosoftSignIn signIn
     };
 }
 
-internal sealed record DecodedPhoto(double Ratio, BitmapSource? Bitmap);
+internal sealed record DecodedPhoto(double Ratio, BitmapSource? Bitmap, PhotoItem? Metadata = null);
 
 internal static class PhotoDecoder
 {
@@ -291,6 +341,8 @@ internal static class PhotoDecoder
         // Limit retained Pbgra32 frames to about 20 MiB, even for panoramic photos.
         float scale = Math.Min(MathF.Sqrt(5_242_880f / ((long)width * height)),
             Math.Min(1f, (float)targetEdge / Math.Max(width, height)));
+        if (ratio < 1 && minimumRatio == 0)
+            scale = Math.Min(scale, 1600f / height);
         var sampled = codec.GetScaledDimensions(scale);
         var decodeInfo = new SKImageInfo(sampled.Width, sampled.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
         using var image = new SKBitmap(decodeInfo);

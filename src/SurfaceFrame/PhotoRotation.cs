@@ -36,6 +36,16 @@ internal sealed class PhotoRotation
 
     private string? last;
     private bool shuffle;
+    internal Func<PhotoItem,bool>? Priority { get; set; }
+    private DateTime priorityDay;
+    private bool hadPriority;
+    internal void PreferPartner(Func<PhotoItem,int> score)
+    {
+        if (remaining.Count < 2) return;
+        var best = remaining.Take(512).MinBy(k => score(byKey[k]));
+        if (best == null || score(byKey[best]) >= 100 || best == remaining.Peek()) return;
+        remaining = new Queue<string>(remaining.Where(k => k != best).Prepend(best));
+    }
 
     internal void Update(IReadOnlyList<PhotoItem> items, bool randomOrder)
     {
@@ -46,6 +56,10 @@ internal sealed class PhotoRotation
         var pending = collection.Select(item => item.Key).Where(key => !seen.Contains(key)).ToArray();
         var queued = remaining.Where(byKey.ContainsKey).ToHashSet(StringComparer.Ordinal);
         bool changed = shuffle != randomOrder || queued.Count != remaining.Count || !queued.SetEquals(pending);
+        var today = DateTime.Today;
+        changed |= hadPriority != (Priority != null) || Priority != null && priorityDay != today;
+        priorityDay = today;
+        hadPriority = Priority != null;
         shuffle = randomOrder;
         if (changed)
             SetQueue(pending, avoidImmediateRepeat: false);
@@ -82,6 +96,7 @@ internal sealed class PhotoRotation
             if (avoidImmediateRepeat && cycle.Length > 1 && cycle[0] == last)
                 (cycle[0], cycle[1]) = (cycle[1], cycle[0]);
         }
+        if (Priority != null) cycle = cycle.OrderByDescending(k => Priority(byKey[k])).ToArray();
         remaining = new Queue<string>(cycle);
     }
 }

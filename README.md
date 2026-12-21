@@ -1,4 +1,16 @@
-# Surface Frame 1.6.1
+# Surface Frame 1.7.0
+
+## Novità della 1.7.0
+
+In **Presentazione** sono attivi per impostazione iniziale i collage e i ricordi di oggi. Le date di scatto di anni precedenti hanno precedenza nel ciclo. Per rclone la data EXIF viene appresa alla prima lettura e indicizzata in capture-dates.jsonl nel profilo Windows. La data di modifica aiuta solo a stimare gli abbinamenti e non genera anniversari.
+
+Il collage affianca due verticali con ritaglio centrale. Priorità alla stessa giornata, poi alla stessa cartella entro sette giorni. Senza data la cartella è un indizio. Si valutano fino a 512 candidati della coda e si conservano fino a tre verticali in attesa. Le immagini singole verticali e quadrate restano facoltative. I collage si formano online, la cache offline conserva le singole foto. Non vengono modificati gli originali.
+
+**Comandi** permette di aggiungere una stella o escludere una foto, separatamente a sinistra e a destra. In **Presentazione** si può limitare la rotazione ai preferiti o ripristinare tutte le foto escluse. Le scelte restano nel profilo locale.
+
+**Aspetto** permette di mostrare la città vicina. Il simbolo ≈ indica la località censita più vicina entro circa 20 km, altrimenti vengono mostrate le coordinate disponibili. Nessuna richiesta esterna per la ricerca geografica. Fonte [GeoNames cities5000](https://download.geonames.org/export/dump/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Indice ridotto e ordinato per latitudine, escluse alcune località storiche e frazioni.
+
+La prossima foto si prepara appena possibile. Se pronta, il comando la mostra direttamente con dissolvenza massima di 120 ms. Il salvataggio JPEG procede in background. Misurare sul Surface i tempi a cache fredda e durante più tocchi consecutivi.
 
 ## Novità della 1.6.1
 
