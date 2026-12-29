@@ -79,6 +79,7 @@ public partial class SettingsWindow : Window
         NightStart.Text = settings.NightStart.ToString("HH:mm", CultureInfo.InvariantCulture);
         NightEnd.Text = settings.NightEnd.ToString("HH:mm", CultureInfo.InvariantCulture);
         Pause.IsChecked = frame.Paused;
+        RemoteControl.IsChecked = settings.RemoteControl;
         DashboardUrl.Text = settings.DashboardUrl;
         IdleSeconds.Text = settings.InactivitySeconds.ToString(CultureInfo.CurrentCulture);
         AutoStart.IsChecked = settings.AutoStart;
@@ -95,6 +96,7 @@ public partial class SettingsWindow : Window
     {
         OneDriveStatusText.Text = frame.OneDriveStatus;
         BrightnessStatusText.Text = frame.BrightnessStatus;
+        RemoteStatus.Text = frame.RemoteStatus;
         DashboardStatusText.Text = frame.DashboardStatus;
         WeatherStatusText.Text = frame.WeatherStatus;
         SpotifyStatusText.Text = frame.SpotifyStatus;
@@ -238,6 +240,7 @@ public partial class SettingsWindow : Window
                 NightBlackScreen = NightBlackScreen.IsChecked == true,
                 NightStart = ReadTime(NightStart.Text),
                 NightEnd = ReadTime(NightEnd.Text),
+                RemoteControl = RemoteControl.IsChecked == true,
                 DashboardUrl = DashboardUrl.Text.Trim(),
                 InactivitySeconds = ReadInteger(IdleSeconds.Text, "inattività Home Assistant"),
                 AutoStart = AutoStart.IsChecked == true,
@@ -272,6 +275,12 @@ public partial class SettingsWindow : Window
             ResultText.Text = "Impossibile salvare. Verifica l’accesso alla configurazione e all’avvio automatico.";
             return false;
         }
+    }
+
+    private async void VerifySpotify_Click(object sender, RoutedEventArgs args)
+    {
+        await frame.VerifySpotifyAsync();
+        UpdateStatus();
     }
 
     private async void ConnectSpotify_Click(object sender, RoutedEventArgs args)

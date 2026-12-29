@@ -10,6 +10,7 @@
     }
   ],
   "dashboardUrl": "",
+  "remoteControl": false,
   "showClockOnPhotos": true,
   "showWeatherOnPhotos": true,
   "weatherEntity": "",

@@ -118,6 +118,7 @@ public partial class MainWindow : Window
             { Interval = TimeSpan.FromMilliseconds(400) };
         timer.Tick += TimerTick;
         timer.Start();
+        ConfigureBridge();
         CommandMenu.AddHandler(System.Windows.Controls.Primitives.ButtonBase.ClickEvent,
             new RoutedEventHandler((_, _) => CloseCommands()), true);
         CommandPopup.CustomPopupPlacementCallback = (popup, target, _) =>
@@ -393,12 +394,16 @@ public partial class MainWindow : Window
         PhotoClockWeather.Visibility = showClock || reading is not null ? Visibility.Visible : Visibility.Collapsed;
         PhotoClockText.Visibility = showClock ? Visibility.Visible : Visibility.Collapsed;
         if (showClock)
-            PhotoClockText.Text = DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture);
+        {
+            var time = DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture);
+            if (PhotoClockText.Text != time) { PhotoClockText.Text = time; QueueContrast(); }
+        }
         PhotoWeatherText.Visibility = reading is not null ? Visibility.Visible : Visibility.Collapsed;
         if (reading is not null)
         {
             var (icon, description) = reading.Appearance;
-            PhotoWeatherText.Text = (icon + " " + reading.Label).TrimStart();
+            var text = (icon + " " + reading.Label).TrimStart();
+            if (PhotoWeatherText.Text != text) { PhotoWeatherText.Text = text; QueueContrast(); }
             AutomationProperties.SetName(PhotoWeatherText, description + ", " + reading.Label);
         }
     }
@@ -689,6 +694,7 @@ public partial class MainWindow : Window
         if (previous.SpotifyClientId != updated.SpotifyClientId)
             DisconnectSpotify();
         settings = updated;
+        ConfigureBridge();
         if (previous.SmartPairs != updated.SmartPairs || previous.OnlyStars != updated.OnlyStars ||
             previous.Anniversary != updated.Anniversary || !previous.Hidden.SetEquals(updated.Hidden) || ratioChanged)
         {
@@ -990,11 +996,11 @@ public partial class MainWindow : Window
         bool blackout = settings.IsBlackout(time);
         if (!scheduled && !blackout)
             nightOverridden = false;
-        bool active = (scheduled || blackout) && !nightOverridden && settingsWindow is null && mode != Mode.Desktop;
+        bool active = (remoteBlack || (scheduled || blackout) && !nightOverridden) && settingsWindow is null && mode != Mode.Desktop;
         if (active && !nightWasActive && mode == Mode.Home)
             ShowFrame();
         nightWasActive = active;
-        var black = active && (blackout || settings.NightBlackScreen) && mode == Mode.Frame ? Visibility.Visible : Visibility.Collapsed;
+        var black = active && (remoteBlack || blackout || settings.NightBlackScreen) && mode == Mode.Frame ? Visibility.Visible : Visibility.Collapsed;
         if (NightBlack.Visibility != black)
         {
             NightBlack.Visibility = black;
@@ -1008,6 +1014,7 @@ public partial class MainWindow : Window
 
     private void Wake_Click(object sender, RoutedEventArgs args)
     {
+        remoteBlack = false;
         nightOverridden = true;
         UpdateNightMode();
     }
@@ -1020,6 +1027,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         closed = true;
+        bridgeStop?.Cancel();
         CommandPopup.IsOpen = false;
         timer.Stop();
         work.Cancel();

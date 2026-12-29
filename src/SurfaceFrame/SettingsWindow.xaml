@@ -190,10 +190,13 @@
                         <TextBox x:Name="IdleSeconds" Width="125" HorizontalAlignment="Left"
                                  AutomationProperties.Name="Secondi di inattività" />
                         <TextBlock x:Name="DashboardStatusText" Style="{StaticResource Help}" Margin="0,17,0,0" />
+                        <CheckBox x:Name="RemoteControl" Content="Controlla Surface Frame da Home Assistant" />
+                        <TextBlock Style="{StaticResource Help}" Text="Richiede l’integrazione Surface Frame e un token amministratore. Condivide foto, località, musica e diagnostica con Home Assistant. Usa HTTPS o una rete locale fidata." />
+                        <TextBlock x:Name="RemoteStatus" TextWrapping="Wrap" Foreground="{StaticResource Accent}" Margin="0,6" />
                         <TextBlock Style="{StaticResource FieldLabel}" Text="Meteo sulla cornice" />
                         <TextBlock Style="{StaticResource Help}" Text="Usa un token di accesso a lunga durata dal tuo profilo Home Assistant. Puoi lasciare vuota l’entità se Home Assistant ne ha una sola." Margin="0,0,0,8" />
                         <TextBox x:Name="WeatherEntity" AutomationProperties.Name="Entità meteo, ad esempio weather.casa" />
-                        <TextBlock Style="{StaticResource FieldLabel}" Text="Token Home Assistant per meteo" />
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Token Home Assistant per meteo e controllo remoto" />
                         <PasswordBox x:Name="WeatherToken" AutomationProperties.Name="Token meteo di Home Assistant"
                                      Padding="8" MinHeight="38" Background="{StaticResource Canvas}" Foreground="{StaticResource Text}" />
                         <CheckBox x:Name="RemoveWeatherToken" Content="Rimuovi il token salvato" />
@@ -206,6 +209,10 @@
             <TabItem Header="Spotify">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="18">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Action}" Content="Verifica ora" Click="VerifySpotify_Click" />
+                            <TextBlock x:Name="SpotifyStatusText" Foreground="{StaticResource Accent}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,12,8" />
+                        </DockPanel>
                         <TextBlock Text="Spotify Connect" FontSize="23" FontWeight="SemiBold" Foreground="#69ED99" />
                         <TextBlock Style="{StaticResource Help}" Margin="0,8" Text="Mostra il brano in ascolto sul tuo account, anche quando lo avvii da iPhone. Richiede Spotify Premium e un’app Web API registrata su Spotify for Developers." />
                         <TextBlock Style="{StaticResource FieldLabel}" Text="URI di reindirizzamento da registrare" />
@@ -217,7 +224,7 @@
                             <Button x:Name="ConnectSpotify" Content="Salva e collega Spotify" Click="ConnectSpotify_Click" Style="{StaticResource Action}" Margin="0,0,10,0" />
                             <Button Content="Disconnetti" Click="DisconnectSpotify_Click" Style="{StaticResource Action}" />
                         </WrapPanel>
-                        <TextBlock x:Name="SpotifyStatusText" Style="{StaticResource Help}" Margin="0,12" />
+
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

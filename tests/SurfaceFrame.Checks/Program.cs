@@ -59,6 +59,7 @@ internal static class Program
             main.Close();
             return 0;
         }
+        BridgeChecks.Run();
         CoreChecks.RunAsync().GetAwaiter().GetResult();
         PhotoMetadataChecks.Run();
         CheckUpdates();
@@ -69,6 +70,7 @@ internal static class Program
         CheckDisplayOffSchedule();
         CheckWeather();
         CheckContrast();
+        CheckRecoveryAndClock();
         CheckSpotifyCallback().GetAwaiter().GetResult();
         var now = DateTime.UtcNow;
         var due = now.AddSeconds(30);
@@ -309,6 +311,46 @@ internal static class Program
             Console.WriteLine("OK: callback Spotify locale simulata.");
         }
         finally { await server.Stop(); }
+    }
+
+    private static void CheckRecoveryAndClock()
+    {
+        try
+        {
+            _ = new SpotifyAPI.Web.PKCETokenRefreshRequest("test", null!);
+        }
+        catch (ArgumentException e) { Console.WriteLine($"Spotify senza rinnovo: {e.GetType().Name} ({e.ParamName})"); }
+        var result = new SpotifyAPI.Web.PKCETokenResponse();
+        string key = "test-a";
+        foreach (var value in new string?[] { null, "", "test-b", null })
+        {
+            result.RefreshToken = value!;
+            key = MainWindow.KeepRefresh(result,key);
+            _ = new SpotifyAPI.Web.PKCETokenRefreshRequest("test", result.RefreshToken);
+        }
+        if (key != "test-b" || result.RefreshToken != key) throw new Exception("Rinnovo Spotify");
+        var label = new System.Windows.Controls.TextBlock { Text="14:04", Width=320, Height=144, FontSize=90,
+            FontWeight=System.Windows.FontWeights.Light };
+        label.Measure(new(320,144));
+        label.Arrange(new(0,0,320,144));
+        label.UpdateLayout();
+        var mask = OverlayContrast.Ink(label,320,144);
+        if (!mask.Any(x=>x!=0)) throw new Exception("Maschera orologio vuota");
+        var bytes = new byte[mask.Length];
+        foreach (bool darkInk in new[]{true,false})
+        {
+            for(int i=0;i<bytes.Length;i+=4)
+            {
+                byte shade = (mask[i+3]>0) == darkInk ? (byte)0 : (byte)255;
+                bytes[i]=bytes[i+1]=bytes[i+2]=shade;
+                bytes[i+3]=255;
+            }
+            var image = System.Windows.Media.Imaging.BitmapSource.Create(320,144,96,96,
+                System.Windows.Media.PixelFormats.Pbgra32,null,bytes,1280);
+            if (OverlayContrast.UseBlack(image,new(320,144),new(0,0,320,144),true,label) == darkInk)
+                throw new Exception("Sfondo sotto i tratti");
+        }
+        Console.WriteLine("OK: rinnovi Spotify consecutivi, contrasto sotto le cifre 14:04.");
     }
 
     private static void CheckContrast()

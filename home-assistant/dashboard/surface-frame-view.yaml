@@ -1,0 +1,116 @@
+title: Surface Frame
+path: surface-frame
+icon: mdi:image-frame
+type: sections
+max_columns: 2
+sections:
+  - type: grid
+    column_span: 2
+    cards:
+      - type: heading
+        heading: Surface Frame
+        heading_style: title
+        icon: mdi:image-frame
+      - type: picture-entity
+        entity: camera.surface_frame_foto
+        name: Foto sul Surface
+        show_state: false
+        camera_view: auto
+      - type: entities
+        title: Fotografia
+        show_header_toggle: false
+        entities:
+          - sensor.surface_frame_foto
+          - sensor.surface_frame_data_foto
+          - sensor.surface_frame_luogo
+          - binary_sensor.surface_frame_online
+      - type: grid
+        columns: 3
+        square: false
+        cards:
+          - type: button
+            entity: button.surface_frame_precedente
+            name: Precedente
+            icon: mdi:skip-previous
+            tap_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.surface_frame_precedente
+          - type: tile
+            entity: switch.surface_frame_pausa
+            name: Pausa
+            features:
+              - type: toggle
+          - type: button
+            entity: button.surface_frame_successiva
+            name: Successiva
+            icon: mdi:skip-next
+            tap_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.surface_frame_successiva
+      - type: entities
+        title: Presentazione
+        show_header_toggle: false
+        entities:
+          - switch.surface_frame_preferita
+          - binary_sensor.surface_frame_collage_attivo
+          - button.surface_frame_preferita_destra
+          - button.surface_frame_escludi_destra
+          - button.surface_frame_escludi
+          - button.surface_frame_aggiorna_catalogo
+          - switch.surface_frame_casuale
+          - switch.surface_frame_collage
+          - switch.surface_frame_ricordi
+          - switch.surface_frame_solo_preferiti
+          - number.surface_frame_intervallo
+      - type: entities
+        title: Schermo
+        show_header_toggle: false
+        entities:
+          - select.surface_frame_modalita
+          - select.surface_frame_modalita_luminosita
+          - number.surface_frame_luminosita
+          - switch.surface_frame_oscuramento
+          - switch.surface_frame_orario_oscuramento
+          - time.surface_frame_ora_oscuramento
+          - time.surface_frame_ora_risveglio
+          - switch.surface_frame_localita
+          - switch.surface_frame_orologio
+          - switch.surface_frame_meteo
+          - switch.surface_frame_lettore_spotify
+      - type: picture-entity
+        entity: camera.surface_frame_copertina
+        name: Spotify
+        show_state: false
+      - type: entities
+        title: Spotify
+        show_header_toggle: false
+        entities:
+          - sensor.surface_frame_brano
+          - sensor.surface_frame_artista
+          - sensor.surface_frame_spotify
+          - button.surface_frame_spotify_precedente
+          - button.surface_frame_spotify_play_pause
+          - button.surface_frame_spotify_successivo
+          - switch.surface_frame_spotify_casuale
+          - switch.surface_frame_spotify_ripeti
+          - button.surface_frame_spotify_verifica
+      - type: entities
+        title: Sistema e diagnostica
+        show_header_toggle: false
+        entities:
+          - sensor.surface_frame_versione
+          - sensor.surface_frame_catalogo
+          - sensor.surface_frame_onedrive
+          - sensor.surface_frame_ram_app
+          - sensor.surface_frame_ram_disponibile
+          - sensor.surface_frame_ram_totale
+          - sensor.surface_frame_cpu
+          - sensor.surface_frame_spazio_libero
+          - sensor.surface_frame_batteria
+          - binary_sensor.surface_frame_alimentazione
+          - sensor.surface_frame_uptime
+          - sensor.surface_frame_ultimo_errore

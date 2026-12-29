@@ -14,6 +14,7 @@ public sealed class FrameSettings
     public bool UsesRclone => UseRclone ?? (MicrosoftClientId.Length == 0);
     public bool AllowSharedLinkScope { get; set; }
     public List<FolderSource> Sources { get; set; } = [];
+    public bool RemoteControl { get; set; }
     public string DashboardUrl { get; set; } = "";
     public int SlideSeconds { get; set; } = 30;
     public int InactivitySeconds { get; set; } = 120;

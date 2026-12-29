@@ -1,4 +1,8 @@
-# Surface Frame 1.7.0
+# Surface Frame 1.8.0
+
+## Novità della 1.8.0
+
+Controllo remoto facoltativo con [Home Assistant](docs/HomeAssistant.md), anteprima dei collage, comandi Spotify e diagnostica. Migliorati rinnovo Spotify e contrasto locale di orologio e meteo. Integrazione e vista in home-assistant/.
 
 ## Novità della 1.7.0
 
